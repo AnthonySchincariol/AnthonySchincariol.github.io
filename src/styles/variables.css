@@ -1,0 +1,11 @@
+:root {
+  color-scheme: dark;
+  --bg: #121216;
+  --text: #faf5ed;
+  --dim: #b9b6bf;
+  --accent: #ffa366;
+  --line: #303036;
+  --focus: 3px solid #ffce98;
+  --mono: ui-monospace, 'Courier New', monospace;
+  --gap: clamp(20px, 5vw, 80px);
+}
