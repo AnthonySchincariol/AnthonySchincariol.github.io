@@ -36,8 +36,12 @@ for (const name of pages) {
 test('keyboard navigation and history', async ({ page }, info) => {
   await page.goto('./')
   const tab = () => page.keyboard.press('Tab')
+  // React can mount the first tab stop after the document load event.
+  const skipLink = page.getByRole('link', { name: 'Skip to content' })
+  await expect(skipLink).toBeAttached()
   await tab()
-  await expect(page.getByText('Skip to content')).toBeFocused()
+  await expect(skipLink).toBeFocused()
+  await expect(skipLink).toBeInViewport()
   await tab()
   if (info.project.name === 'mobile') {
     await tab()
