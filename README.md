@@ -90,3 +90,15 @@ Select GitHub Actions as the Pages source. Use base / for an account site or /{r
 ### Local verification
 
 Run `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm test`. Use `npm run format` to apply formatting. After `npm run build`, run `npm run test:e2e` for the account site at `/`. On macOS or Linux, `npm run test:prefix` builds a separate copy in `dist-prefix/` and repeats the browser tests under `/portfolio/`. Leave `VITE_HUB_URL` unset for the shell tests. The launcher stays disabled until the availability contract is implemented.
+
+## Copyright notice
+
+Copyright © 2026 Anthony Schincariol.
+All rights reserved.
+
+This repository is publicly available for educational
+review and professional portfolio purposes.
+
+No additional permission is granted to reproduce,
+redistribute, or modify this work without prior
+written consent.
