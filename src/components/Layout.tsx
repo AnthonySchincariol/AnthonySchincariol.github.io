@@ -1,22 +1,28 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Page } from '../links'
 import { Navbar } from './Navbar'
 import { Footer } from './Footer'
 import studio from '../assets/studio.svg'
 export function Layout({ current, children }: { current: Page; children: ReactNode }) {
+  const { t, i18n } = useTranslation()
+  const title = t(`nav.${current}`) + ' | Anthony'
+  const description = i18n.t('description', { ns: current })
+  const language = i18n.language
+  useLayoutEffect(() => {
+    document.documentElement.lang = language
+    document.title = title
+    document.querySelector('meta[name="description"]')?.setAttribute('content', description)
+  }, [language, title, description])
   return (
     <>
       <a className="skip" href="#main">
-        Skip to content
+        {t('skip')}
       </a>
       <Navbar current={current} />
       <main id="main" className="wrap" tabIndex={-1}>
         <section>{children}</section>
-        <img
-          className="studio"
-          src={studio}
-          alt="A pixel art ginger cat asleep on a retro computer"
-        />
+        <img className="studio" src={studio} alt={t('studio')} />
       </main>
       <Footer />
     </>

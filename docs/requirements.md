@@ -2,6 +2,13 @@
 
 Recruiters should find qualifications quickly, engineers should be able to inspect individual projects, and activity participants should have one obvious launch point. Deliver in order, with each milestone small enough to review independently.
 
+## Localization requirements for every milestone
+
+- Use the existing i18next and react-i18next setup in `src/i18n/`. Whenever you add or change user-facing text, provide Canadian English (`en-CA`) and Canadian French (`fr-CA`) translations in the same change.
+- Cover all visible text, including navigation, controls, captions, tooltips, loading states and user-facing errors. Also translate accessibility labels, image descriptions, page titles and meta descriptions. Internal code, logs and developer-only errors may remain in English.
+- Add matching keys under `src/i18n/locales/en/` and `src/i18n/locales/fr/`. Use `common.json` for shared text and the corresponding page or project JSON file for specific content. Use typed translation keys in components instead of hard-coded copy.
+- Respect the browser’s preferred language on first visit and preserve the visitor’s explicit choice across pages and reloads. Verify changed content in both languages on desktop and mobile, and run `npm test` to check translation coverage.
+
 ## 1. Site shell and delivery
 
 - Home, About, Projects and Contact open directly and survive refresh under the configured Pages base. Test a nested path under a repository prefix before release.

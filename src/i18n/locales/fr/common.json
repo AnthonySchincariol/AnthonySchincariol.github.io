@@ -1,0 +1,17 @@
+{
+  "nav": { "Home": "Accueil", "About": "À propos", "Projects": "Projets", "Contact": "Contact" },
+  "menu": "Menu",
+  "main": "Navigation principale",
+  "skip": "Passer au contenu",
+  "switchCode": "EN",
+  "switchLanguage": "Passer à l’anglais",
+  "studio": "Un chat roux endormi sur un ordinateur rétro, en art pixelisé",
+  "hub": {
+    "name": "Centre d’activités",
+    "pending": "Vérification de la disponibilité en attente",
+    "missing": "URL du serveur non configurée"
+  },
+  "footer": "Me joindre",
+  "viewProjects": "Voir les projets",
+  "backHome": "Retour à l’accueil"
+}

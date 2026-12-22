@@ -1,15 +1,18 @@
+import { useTranslation } from 'react-i18next'
 import { pageUrl } from '../links'
 export function Contact() {
+  const { t } = useTranslation(['Contact', 'common'])
   return (
     <>
-      <div className="label">Say hello</div>
+      <div className="label">{t('label')}</div>
       <h1>
-        Contact<span>.</span>
+        {t('heading')}
+        <span>.</span>
       </h1>
-      <p>I’ll add my email and LinkedIn profile here soon.</p>
+      <p>{t('body')}</p>
       <div className="actions">
         <a className="primary" href={pageUrl('Home')}>
-          Back home <span aria-hidden="true">→</span>
+          {t('common:backHome')} <span aria-hidden="true">→</span>
         </a>
       </div>
     </>

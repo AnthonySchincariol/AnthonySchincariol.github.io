@@ -1,0 +1,15 @@
+.language-switcher {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 56px;
+  margin-left: auto;
+  margin-right: clamp(20px, 3vw, 48px);
+  font: bold 15px var(--mono);
+  cursor: pointer;
+}
+.language-switcher:hover {
+  color: var(--accent);
+}

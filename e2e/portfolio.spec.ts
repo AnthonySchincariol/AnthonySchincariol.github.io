@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+test.use({ locale: 'en-CA' })
 const pages = ['Home', 'About', 'Projects', 'Contact']
 for (const name of pages) {
   test(name + ' loads directly and survives refresh', async ({ page }, info) => {
@@ -43,6 +44,8 @@ test('keyboard navigation and history', async ({ page }, info) => {
   await expect(skipLink).toBeFocused()
   await expect(skipLink).toBeInViewport()
   await tab()
+  await tab()
+  await expect(page.getByRole('button', { name: 'Switch to French' })).toBeFocused()
   if (info.project.name === 'mobile') {
     await tab()
     const toggle = page.getByRole('button', { name: 'Menu' })

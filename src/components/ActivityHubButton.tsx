@@ -1,4 +1,6 @@
+import { useTranslation } from 'react-i18next'
 export function ActivityHubButton() {
+  const { t } = useTranslation()
   return (
     <div className="hub">
       <button disabled aria-describedby="hub-info">
@@ -14,10 +16,10 @@ export function ActivityHubButton() {
           <rect x="2.5" y="7" width="11" height="8" rx="2" />
           <path d="M5 7V5a3 3 0 0 1 6 0v2" />
         </svg>
-        Activity Hub
+        {t('hub.name')}
       </button>
       <small id="hub-info">
-        {import.meta.env.VITE_HUB_URL ? 'Availability checks pending' : 'Server URL not configured'}
+        {import.meta.env.VITE_HUB_URL ? t('hub.pending') : t('hub.missing')}
       </small>
     </div>
   )

@@ -1,0 +1,17 @@
+{
+  "nav": { "Home": "Home", "About": "About", "Projects": "Projects", "Contact": "Contact" },
+  "menu": "Menu",
+  "main": "Main",
+  "skip": "Skip to content",
+  "switchCode": "FR",
+  "switchLanguage": "Switch to French",
+  "studio": "A pixel art ginger cat asleep on a retro computer",
+  "hub": {
+    "name": "Activity Hub",
+    "pending": "Availability checks pending",
+    "missing": "Server URL not configured"
+  },
+  "footer": "Get in touch",
+  "viewProjects": "View projects",
+  "backHome": "Back home"
+}

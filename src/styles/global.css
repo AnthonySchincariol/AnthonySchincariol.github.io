@@ -195,7 +195,7 @@ footer a {
   color: var(--text);
   padding-block: 12px;
 }
-@media (max-width: 800px) {
+@media (max-width: 960px) {
   .bar {
     flex-wrap: wrap;
     min-height: 74px;
