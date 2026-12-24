@@ -1,0 +1,17 @@
+{
+  "nav": { "Home": "Inicio", "About": "Sobre mí", "Projects": "Proyectos", "Contact": "Contacto" },
+  "menu": "Menú",
+  "main": "Navegación principal",
+  "skip": "Saltar al contenido",
+  "languageName": "Español",
+  "switchLanguage": "Cambiar de idioma",
+  "studio": "Un gato naranja dormido sobre un ordenador retro, dibujado en pixel art",
+  "hub": {
+    "name": "Centro de actividades",
+    "pending": "Pendiente de comprobar la disponibilidad",
+    "missing": "No se ha configurado la URL del servidor"
+  },
+  "footer": "Escríbeme",
+  "viewProjects": "Ver proyectos",
+  "backHome": "Volver al inicio"
+}

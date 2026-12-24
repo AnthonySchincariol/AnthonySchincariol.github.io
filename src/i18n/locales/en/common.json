@@ -3,8 +3,8 @@
   "menu": "Menu",
   "main": "Main",
   "skip": "Skip to content",
-  "switchCode": "FR",
-  "switchLanguage": "Switch to French",
+  "languageName": "English",
+  "switchLanguage": "Change language",
   "studio": "A pixel art ginger cat asleep on a retro computer",
   "hub": {
     "name": "Activity Hub",

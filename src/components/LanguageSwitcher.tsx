@@ -1,37 +1,30 @@
 import { useTranslation } from 'react-i18next'
-import { rememberLanguage } from '../i18n/language'
+import { isLanguage, languages, rememberLanguage } from '../i18n/language'
+import { resources } from '../i18n/resources'
 import { pageUrl } from '../links'
 import type { Page } from '../routes'
 import './LanguageSwitcher.css'
 
 export function LanguageSwitcher({ current }: { current: Page }) {
   const { t, i18n } = useTranslation()
-  const next = i18n.language === 'fr-CA' ? 'en-CA' : 'fr-CA'
   return (
-    <button
-      type="button"
+    <select
       className="language-switcher"
       aria-label={t('switchLanguage')}
-      title={t('switchLanguage')}
-      onClick={() => {
+      value={i18n.language}
+      autoComplete="off"
+      onChange={(event) => {
+        const next = event.currentTarget.value
+        if (!isLanguage(next) || next === i18n.language) return
         rememberLanguage(next)
         window.location.assign(pageUrl(current, next))
       }}
     >
-      <svg
-        aria-hidden="true"
-        width="18"
-        height="18"
-        viewBox="0 0 20 20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      >
-        <circle cx="10" cy="10" r="9" />
-        <ellipse cx="10" cy="10" rx="4" ry="9" />
-        <path d="M1 10h18" />
-      </svg>
-      {t('switchCode')}
-    </button>
+      {languages.map((language) => (
+        <option key={language} value={language} lang={language}>
+          {resources[language].common.languageName}
+        </option>
+      ))}
+    </select>
   )
 }

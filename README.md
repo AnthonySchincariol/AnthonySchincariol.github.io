@@ -15,21 +15,34 @@ Visitors can browse the entire portfolio while the home server is off. Node.js r
 
 The portfolio has two connections to the platform. A browser request checks public availability. A normal link takes visitors to the Hub. The Hub UI communicates with its own API over HTTPS, with WebSockets available for live events if needed. No session data passes through the portfolio.
 
-### Page delivery
+### Localized page delivery
 
-Vite calls `scripts/generate-pages.ts` before serving or building the site. It renders `templates/page.html` into the ignored `.generated/` directory using the paths in `src/routes.ts` and the same `src/i18n/resources.ts` translations as React. Edit the template or resources and restart Vite to regenerate the entries. Each locale shares the TSX modules listed below. The public build still goes to `dist/`.
+Vite calls `scripts/generate-pages.ts` to render `templates/page.html` into the ignored `.generated/` directory. The generator and React share the translations in `src/i18n/resources.ts`. Restart Vite after changing the template, routes or translations to regenerate the HTML. The production build goes to `dist/`.
 
-Direct localized URLs select the page language. On a fresh visit to the site root, the saved choice takes priority over browser preferences, with Canadian English as fallback. The switcher saves the choice and navigates to the equivalent page. Each module imports its page and the shared mount helper. React renders the content in the browser. Standard anchors support direct loads, refreshes and browser history without a router or fallback rewrite.
+`src/routes.ts` maps stable page IDs to directories relative to the deployment base. All three languages share the same TSX entry and React page. Each URL serves its own HTML document, so direct loads and refreshes work without a router or fallback rewrite.
 
-| HTML entry                 | Module under src/entries/ | Page under src/pages/                                                                |
-| -------------------------- | ------------------------- | ------------------------------------------------------------------------------------ |
-| index.html                 | home.tsx                  | Home.tsx composes the scrolling introduction, professional summary and featured work |
-| about/index.html           | about.tsx                 | About.tsx covers experience, education, certifications and the PDF                   |
-| projects/index.html        | projects.tsx              | Projects.tsx arranges hand-authored cards with varied emphasis                       |
-| projects/{slug}/index.html | projects/{slug}.tsx       | projects/{slug}.tsx owns one project's narrative, repository link, media and demos   |
-| contact/index.html         | contact.tsx               | Contact.tsx provides email and LinkedIn links                                        |
+| Page ID  | en-CA        | fr-CA           | es-ES            | Entry under src/entries/ |
+| -------- | ------------ | --------------- | ---------------- | ------------------------ |
+| Home     | `/`          | `/fr/`          | `/es/`           | home.tsx                 |
+| About    | `/about/`    | `/fr/a-propos/` | `/es/objetivo/`  | about.tsx                |
+| Projects | `/projects/` | `/fr/projets/`  | `/es/proyectos/` | projects.tsx             |
+| Contact  | `/contact/`  | `/fr/contact/`  | `/es/contacto/`  | contact.tsx              |
 
-Use the same stable slug in the catalog, directory and entry module. A project entry imports only its own detail component. The gallery and all detail pages share a project sidebar. Standard site navigation stays available throughout.
+The native language dropdown lists English, Français and Español using each locale’s own `common.languageName`. The generator and dropdown iterate over `languages` in `src/i18n/language.ts`. The typed route and resource maps require every supported locale. Spanish (Spain) translations live in `src/i18n/locales/es/` and generate four entries in `.generated/es/`.
+
+Use `usePageUrl()` for links in React, `pageUrl(page, language)` for a specific locale and `siteUrl()` for public assets. All respect Vite’s base. With `/portfolio/`, switching languages on `/portfolio/about/` opens `/portfolio/fr/a-propos/`.
+
+- Each entry declares its language in `data-route-language`. Explicit routes override browser and storage preferences. Only the switcher saves a preference in `portfolio.language` and navigates to the equivalent page.
+- The default entry uses `auto`. On a fresh visit it checks the saved choice, then browser preferences, then Canadian English. On a first visit, French and Spanish browser preferences lead to `/fr/` and `/es/` using `location.replace`. All Spanish variants use Spain Spanish (`es-ES`). Same-origin links to the root, reloads and history traversal keep English home available without changing the saved choice.
+- Each built document includes a localized `lang`, title and description, its own absolute canonical URL and reciprocal `hreflang` links for all three locales. The generator combines the GitHub Pages origin with Vite’s `%BASE_URL%` and the route. Update the origin in the generator and metadata test if the public domain changes.
+
+### Translation checks and formatting
+
+Keep interpolation names consistent across languages. Translators can reorder variables. Use i18next plural suffixes for the categories returned by `Intl.PluralRules` for each locale. For example, Canadian French and Spanish cardinal counts require `_one`, `_many` and `_other`. Use `formatDate` and `formatNumber` from `src/i18n/format.ts` with the active i18n language.
+
+### Planned project details
+
+Use the same stable slug in the catalog, directory and entry module. A future `projects/{slug}/index.html` entry will load `src/entries/projects/{slug}.tsx` and its own detail component. The gallery and detail pages will share a project sidebar.
 
 ### Supporting files
 
@@ -92,6 +105,8 @@ Select GitHub Actions as the Pages source. Use base / for an account site or /{r
 ### Local verification
 
 Run `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm test`. Use `npm run format` to apply formatting. After `npm run build`, run `npm run test:e2e` for the account site at `/`. On macOS or Linux, `npm run test:prefix` builds a separate copy in `dist-prefix/` and repeats the browser tests under `/portfolio/`. Leave `VITE_HUB_URL` unset for the shell tests. The launcher stays disabled until the availability contract is implemented.
+
+Both Playwright runs cover desktop and mobile navigation, direct loads, language switching, refresh, Back and saved preferences. The metadata suite disables JavaScript to verify the generated HTML before React runs.
 
 ## Copyright notice
 

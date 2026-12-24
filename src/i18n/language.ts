@@ -1,8 +1,8 @@
 export const languageKey = 'portfolio.language'
-export const languages = ['en-CA', 'fr-CA'] as const
+export const languages = ['en-CA', 'fr-CA', 'es-ES'] as const
 export type Language = (typeof languages)[number]
 
-function isLanguage(value: unknown): value is Language {
+export function isLanguage(value: unknown): value is Language {
   return languages.some((language) => language === value)
 }
 
@@ -18,13 +18,12 @@ export function detectLanguage(preferences: readonly string[]): Language {
 export function initialLanguage(): Language {
   const requested = document.documentElement.dataset.routeLanguage
   if (isLanguage(requested)) return requested
-  // Inside the portfolio, links to the unprefixed home page explicitly target English.
-  if (
-    requested === 'auto' &&
-    document.referrer &&
-    new URL(document.referrer).origin === location.origin
-  )
-    return 'en-CA'
+  if (requested === 'auto') {
+    // Only a fresh visit negotiates language. The rendered root is English.
+    const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+    if (navigation?.type === 'back_forward' || navigation?.type === 'reload') return 'en-CA'
+    if (document.referrer && new URL(document.referrer).origin === location.origin) return 'en-CA'
+  }
   try {
     const saved = localStorage.getItem(languageKey)
     if (isLanguage(saved)) return saved

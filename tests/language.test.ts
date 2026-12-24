@@ -15,7 +15,9 @@ it.each([
   { preferences: ['fr-CA', 'en-CA'], expected: 'fr-CA' },
   { preferences: ['en-US', 'fr'], expected: 'en-CA' },
   { preferences: ['de', 'FR-fr'], expected: 'fr-CA' },
-  { preferences: ['es'], expected: 'en-CA' },
+  { preferences: ['es'], expected: 'es-ES' },
+  { preferences: ['es-MX', 'fr'], expected: 'es-ES' },
+  { preferences: ['de'], expected: 'en-CA' },
   { preferences: [], expected: 'en-CA' },
 ])('selects $expected for $preferences', ({ preferences, expected }) => {
   expect(detectLanguage(preferences)).toBe(expected)

@@ -45,7 +45,7 @@ test('keyboard navigation and history', async ({ page }, info) => {
   await expect(skipLink).toBeInViewport()
   await tab()
   await tab()
-  await expect(page.getByRole('button', { name: 'Switch to French' })).toBeFocused()
+  await expect(page.getByRole('combobox', { name: 'Change language' })).toBeFocused()
   if (info.project.name === 'mobile') {
     await tab()
     const toggle = page.getByRole('button', { name: 'Menu' })

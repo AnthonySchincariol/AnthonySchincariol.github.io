@@ -5,7 +5,7 @@ import { Layout } from '../src/components/Layout'
 import i18n from '../src/i18n'
 import { resources } from '../src/i18n/resources'
 import { act } from 'react'
-import { languageKey } from '../src/i18n/language'
+import { languageKey, languages } from '../src/i18n/language'
 import { Home } from '../src/pages/Home'
 import { About } from '../src/pages/About'
 import { Projects } from '../src/pages/Projects'
@@ -13,11 +13,10 @@ import { Contact } from '../src/pages/Contact'
 import { pages, pageUrl } from '../src/links'
 
 const components = { Home, About, Projects, Contact }
-afterEach(async () => {
+afterEach(() => {
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
   localStorage.clear()
-  await i18n.changeLanguage('en-CA')
 })
 it.each(pages)('renders localized %s links and switches to the equivalent URL', async (current) => {
   vi.stubEnv('VITE_HUB_URL', '')
@@ -30,7 +29,7 @@ it.each(pages)('renders localized %s links and switches to the equivalent URL', 
       <Page />
     </Layout>,
   )
-  for (const language of ['en-CA', 'fr-CA'] as const) {
+  for (const language of languages) {
     await act(async () => {
       await i18n.changeLanguage(language)
     })
@@ -64,13 +63,17 @@ it.each(pages)('renders localized %s links and switches to the equivalent URL', 
     ).toBeInTheDocument()
     if (current === 'Home')
       expect(screen.getByRole('link', { name: translations.Home.about })).toBeInTheDocument()
-    const button = screen.getByRole('button', { name: common.switchLanguage })
-    expect(button).toHaveTextContent(common.switchCode)
-    await user.click(button)
-    expect(assign).toHaveBeenLastCalledWith(
-      pageUrl(current, language === 'en-CA' ? 'fr-CA' : 'en-CA'),
-    )
-    expect(localStorage.getItem(languageKey)).toBe(language === 'en-CA' ? 'fr-CA' : 'en-CA')
+    const select = screen.getByRole('combobox', { name: common.switchLanguage })
+    expect(select).toHaveValue(language)
+    for (const next of languages) {
+      expect(
+        screen.getByRole('option', { name: resources[next].common.languageName }),
+      ).toHaveAttribute('lang', next)
+      if (language === next) continue
+      await user.selectOptions(select, next)
+      expect(assign).toHaveBeenLastCalledWith(pageUrl(current, next))
+      expect(localStorage.getItem(languageKey)).toBe(next)
+    }
   }
 })
 it('translates the pending Hub status when configured', async () => {

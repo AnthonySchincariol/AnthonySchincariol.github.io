@@ -10,6 +10,12 @@ import aboutFr from './locales/fr/about.json' with { type: 'json' }
 import projectsFr from './locales/fr/projects/index.json' with { type: 'json' }
 import contactFr from './locales/fr/contact.json' with { type: 'json' }
 
+import commonEs from './locales/es/common.json' with { type: 'json' }
+import homeEs from './locales/es/home.json' with { type: 'json' }
+import aboutEs from './locales/es/about.json' with { type: 'json' }
+import projectsEs from './locales/es/projects/index.json' with { type: 'json' }
+import contactEs from './locales/es/contact.json' with { type: 'json' }
+
 const english = { common, Home, About, Projects, Contact }
 const french = {
   common: commonFr,
@@ -18,7 +24,14 @@ const french = {
   Projects: projectsFr,
   Contact: contactFr,
 } satisfies typeof english
-export const resources = { 'en-CA': english, 'fr-CA': french } satisfies Record<
+const spanish = {
+  common: commonEs,
+  Home: homeEs,
+  About: aboutEs,
+  Projects: projectsEs,
+  Contact: contactEs,
+} satisfies typeof english
+export const resources = { 'en-CA': english, 'fr-CA': french, 'es-ES': spanish } satisfies Record<
   Language,
   typeof english
 >
