@@ -3,5 +3,50 @@
   "heading": "I’m Anthony",
   "body": "Welcome to my little corner of the web. Explore my projects and get to know me.",
   "description": "Explore Anthony’s personal portfolio, projects and background.",
-  "about": "About me"
+  "about": "About me",
+  "explore": "Scroll to explore",
+  "summary": {
+    "heading": "From a sketch to software.",
+    "body": "I like turning rough ideas into tools people can try. I start with a small prototype, watch where people get stuck and use what I learn to refine the code and the interface."
+  },
+  "skills": {
+    "heading": "Technical skills",
+    "note": "Sample skills for this preview.",
+    "software": {
+      "heading": "Software development",
+      "items": "TypeScript, React and Python"
+    },
+    "ai": {
+      "heading": "Artificial intelligence",
+      "items": "Machine learning with PyTorch"
+    },
+    "tools": {
+      "heading": "Development tools",
+      "items": "Git, Docker and Playwright"
+    }
+  },
+  "work": {
+    "heading": "Featured work",
+    "note": "Three sample concepts for this design preview.",
+    "action": "Browse all projects",
+    "landscape": {
+      "heading": "Pixel horizons",
+      "body": "A landscape generator that turns a handful of colours into mountain ranges, lakes and shifting skies.",
+      "tech": "TypeScript and Canvas"
+    },
+    "scope": {
+      "heading": "Signal lab",
+      "body": "A virtual oscilloscope for exploring how two waves combine as you change their frequency and phase.",
+      "tech": "React and SVG"
+    },
+    "maze": {
+      "heading": "Pathfinder",
+      "body": "An isometric puzzle board that shows how a search algorithm finds its way around obstacles, one tile at a time.",
+      "tech": "Python and WebGL"
+    }
+  },
+  "contact": {
+    "heading": "Have an idea in mind?",
+    "action": "Contact me"
+  }
 }

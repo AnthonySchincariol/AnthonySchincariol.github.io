@@ -20,9 +20,15 @@ export function Layout({ current, children }: { current: Page; children: ReactNo
         {t('skip')}
       </a>
       <Navbar current={current} />
-      <main id="main" className="wrap" tabIndex={-1}>
-        <section>{children}</section>
-        <img className="studio" src={studio} alt={t('studio')} />
+      <main id="main" className={current === 'Home' ? 'home' : 'wrap page-grid'} tabIndex={-1}>
+        {current === 'Home' ? (
+          children
+        ) : (
+          <>
+            <section>{children}</section>
+            <img className="studio" src={studio} alt={t('studio')} />
+          </>
+        )}
       </main>
       <Footer />
     </>

@@ -3,5 +3,50 @@
   "heading": "Je suis Anthony",
   "body": "Bienvenue dans mon petit coin du Web. Découvrez mes projets et apprenez à me connaître.",
   "description": "Découvrez le portfolio, les projets et le parcours d’Anthony.",
-  "about": "À propos de moi"
+  "about": "À propos de moi",
+  "explore": "Défiler pour découvrir la suite",
+  "summary": {
+    "heading": "Du croquis au logiciel.",
+    "body": "J’aime transformer une idée en un outil qu’on peut essayer. Je crée un petit prototype, j’observe ce qui pose problème, puis j’améliore le code et l’interface."
+  },
+  "skills": {
+    "heading": "Compétences techniques",
+    "note": "Exemples de compétences pour cet aperçu.",
+    "software": {
+      "heading": "Développement logiciel",
+      "items": "TypeScript, React et Python"
+    },
+    "ai": {
+      "heading": "Intelligence artificielle",
+      "items": "Apprentissage automatique avec PyTorch"
+    },
+    "tools": {
+      "heading": "Outils de développement",
+      "items": "Git, Docker et Playwright"
+    }
+  },
+  "work": {
+    "heading": "Projets en vedette",
+    "note": "Trois concepts fictifs pour illustrer la mise en page.",
+    "action": "Parcourir tous les projets",
+    "landscape": {
+      "heading": "Horizons en pixels",
+      "body": "Un générateur de paysages qui crée des montagnes, des lacs et des ciels changeants à partir de quelques couleurs.",
+      "tech": "TypeScript et Canvas"
+    },
+    "scope": {
+      "heading": "Labo de signaux",
+      "body": "Un oscilloscope virtuel pour observer comment deux ondes se combinent lorsqu’on modifie leur fréquence et leur phase.",
+      "tech": "React et SVG"
+    },
+    "maze": {
+      "heading": "Sur la bonne voie",
+      "body": "Une grille isométrique qui montre comment un algorithme de recherche contourne les obstacles, une case à la fois.",
+      "tech": "Python et WebGL"
+    }
+  },
+  "contact": {
+    "heading": "Une idée en tête?",
+    "action": "Communiquer avec moi"
+  }
 }

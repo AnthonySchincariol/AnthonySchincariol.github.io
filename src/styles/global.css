@@ -41,6 +41,7 @@ button {
   padding: 12px;
 }
 .skip:focus {
+  z-index: 1;
   top: 8px;
   left: 10px;
 }
@@ -115,7 +116,7 @@ nav [aria-current] {
 .toggle {
   display: none;
 }
-main {
+.page-grid {
   flex: 1;
   display: grid;
   grid-template-columns: 1.12fr 1fr;
@@ -219,7 +220,7 @@ footer a {
     padding: 8px 0 24px;
     gap: 20px;
   }
-  main {
+  .page-grid {
     grid-template-columns: 1fr;
     text-align: center;
     gap: 34px;

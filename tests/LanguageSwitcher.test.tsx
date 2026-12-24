@@ -54,7 +54,7 @@ it.each(pages)('renders localized %s links and switches to the equivalent URL', 
     )
     expect(screen.getByAltText(common.studio)).toBeInTheDocument()
     expect(screen.getByText(page.label)).toBeInTheDocument()
-    expect(screen.getByRole('heading')).toHaveTextContent(page.heading + '.')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(page.heading + '.')
     expect(screen.getByText(page.body)).toBeInTheDocument()
     expect(
       screen.getByRole('link', {
