@@ -1,19 +1,33 @@
 export const languageKey = 'portfolio.language'
-export type Language = 'en-CA' | 'fr-CA'
+export const languages = ['en-CA', 'fr-CA'] as const
+export type Language = (typeof languages)[number]
+
+function isLanguage(value: unknown): value is Language {
+  return languages.some((language) => language === value)
+}
 
 export function detectLanguage(preferences: readonly string[]): Language {
   for (const preference of preferences) {
     const language = preference.split('-')[0].toLowerCase()
-    if (language === 'fr') return 'fr-CA'
-    if (language === 'en') return 'en-CA'
+    const match = languages.find((locale) => locale.startsWith(language + '-'))
+    if (match) return match
   }
   return 'en-CA'
 }
 
 export function initialLanguage(): Language {
+  const requested = document.documentElement.dataset.routeLanguage
+  if (isLanguage(requested)) return requested
+  // Inside the portfolio, links to the unprefixed home page explicitly target English.
+  if (
+    requested === 'auto' &&
+    document.referrer &&
+    new URL(document.referrer).origin === location.origin
+  )
+    return 'en-CA'
   try {
     const saved = localStorage.getItem(languageKey)
-    if (saved === 'en-CA' || saved === 'fr-CA') return saved
+    if (isLanguage(saved)) return saved
   } catch {
     // Browsers can block storage.
   }
@@ -24,6 +38,6 @@ export function rememberLanguage(language: Language) {
   try {
     localStorage.setItem(languageKey, language)
   } catch {
-    // Switching still works on the current page when storage is unavailable.
+    // Localized URLs still carry the language when storage is unavailable.
   }
 }

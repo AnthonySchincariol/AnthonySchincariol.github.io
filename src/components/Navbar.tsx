@@ -1,11 +1,13 @@
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { useTranslation } from 'react-i18next'
 import { useRef, useState } from 'react'
-import { pages, pageUrl, siteUrl, type Page } from '../links'
+import { pages, siteUrl, type Page } from '../links'
+import { usePageUrl } from '../hooks/usePageUrl'
 import { ActivityHubButton } from './ActivityHubButton'
 export function Navbar({ current }: { current: Page }) {
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
+  const pageUrl = usePageUrl()
   const { t } = useTranslation()
   return (
     <header>
@@ -22,7 +24,7 @@ export function Navbar({ current }: { current: Page }) {
           <img width="38" height="38" src={siteUrl('favicon.svg')} alt="" />
           Anthony
         </a>
-        <LanguageSwitcher />
+        <LanguageSwitcher current={current} />
         <button
           className="toggle"
           ref={toggle}

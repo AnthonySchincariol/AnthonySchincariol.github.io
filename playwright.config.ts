@@ -7,7 +7,7 @@ export default defineConfig({
     command:
       'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort --base ' +
       base +
-      (base === '/' ? '' : ' --outDir dist-prefix'),
+      (base === '/' ? '' : ' --outDir ../dist-prefix'),
     url: baseURL,
   },
   use: { baseURL, screenshot: 'only-on-failure' },

@@ -16,7 +16,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:prefix": "vite build --base /portfolio/ --outDir dist-prefix && TEST_PREFIX=1 playwright test"
+    "test:prefix": "vite build --base /portfolio/ --outDir ../dist-prefix && TEST_PREFIX=1 playwright test"
   },
   "dependencies": {
     "i18next": "^27.2.16",

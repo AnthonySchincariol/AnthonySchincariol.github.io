@@ -12,3 +12,18 @@ it('uses directory links', () => {
   expect(pageUrl('Home')).toBe('/')
   expect(pageUrl('Projects')).toBe('/projects/')
 })
+
+const routes = [
+  ['Home', '', 'fr/'],
+  ['About', 'about/', 'fr/a-propos/'],
+  ['Projects', 'projects/', 'fr/projets/'],
+  ['Contact', 'contact/', 'fr/contact/'],
+] as const
+
+for (const base of ['/', '/portfolio/']) {
+  it.each(routes)(`builds %s links under ${base}`, (page, english, french) => {
+    expect(pageUrl(page, undefined, base)).toBe(base + english)
+    expect(pageUrl(page, 'en-CA', base)).toBe(base + english)
+    expect(pageUrl(page, 'fr-CA', base)).toBe(base + french)
+  })
+}

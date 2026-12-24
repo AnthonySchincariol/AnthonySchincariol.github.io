@@ -3,7 +3,15 @@ import react from '@vitejs/plugin-react'
 import { cpSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
 
+import { generatePages } from './scripts/generate-pages.ts'
+
+const root = resolve('.generated')
+
 export default defineConfig({
+  root,
+  publicDir: resolve('public'),
+  envDir: resolve('.'),
+  resolve: { alias: { '/src': resolve('src') } },
   base: '/',
   plugins: [
     react(),
@@ -25,11 +33,11 @@ export default defineConfig({
     },
   ],
   build: {
+    outDir: resolve('dist'),
+    emptyOutDir: true,
     copyPublicDir: false,
     rolldownOptions: {
-      input: ['index.html', 'about/index.html', 'projects/index.html', 'contact/index.html'].map(
-        (file) => resolve(file),
-      ),
+      input: generatePages(root),
     },
   },
 })

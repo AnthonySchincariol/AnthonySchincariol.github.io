@@ -17,7 +17,9 @@ The portfolio has two connections to the platform. A browser request checks publ
 
 ### Page delivery
 
-Each directory below contains a real HTML entry. Register all entries in Vite's build inputs. Each HTML file sets a unique title and description, supplies a React mount point and loads its own small TSX entry module. Each module imports its page and the shared mount helper. React renders the content in the browser. Standard anchors support direct loads, refreshes and browser history without a router or fallback rewrite.
+Vite calls `scripts/generate-pages.ts` before serving or building the site. It renders `templates/page.html` into the ignored `.generated/` directory using the paths in `src/routes.ts` and the same `src/i18n/resources.ts` translations as React. Edit the template or resources and restart Vite to regenerate the entries. Each locale shares the TSX modules listed below. The public build still goes to `dist/`.
+
+Direct localized URLs select the page language. On a fresh visit to the site root, the saved choice takes priority over browser preferences, with Canadian English as fallback. The switcher saves the choice and navigates to the equivalent page. Each module imports its page and the shared mount helper. React renders the content in the browser. Standard anchors support direct loads, refreshes and browser history without a router or fallback rewrite.
 
 | HTML entry                 | Module under src/entries/ | Page under src/pages/                                                                |
 | -------------------------- | ------------------------- | ------------------------------------------------------------------------------------ |

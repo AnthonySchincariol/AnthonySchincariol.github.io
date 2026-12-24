@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
-import { pageUrl } from '../links'
+import { usePageUrl } from '../hooks/usePageUrl'
 export function Projects() {
+  const pageUrl = usePageUrl()
   const { t } = useTranslation(['Projects', 'common'])
   return (
     <>

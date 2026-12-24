@@ -1,8 +1,10 @@
 import { useTranslation } from 'react-i18next'
 import { rememberLanguage } from '../i18n/language'
+import { pageUrl } from '../links'
+import type { Page } from '../routes'
 import './LanguageSwitcher.css'
 
-export function LanguageSwitcher() {
+export function LanguageSwitcher({ current }: { current: Page }) {
   const { t, i18n } = useTranslation()
   const next = i18n.language === 'fr-CA' ? 'en-CA' : 'fr-CA'
   return (
@@ -13,7 +15,7 @@ export function LanguageSwitcher() {
       title={t('switchLanguage')}
       onClick={() => {
         rememberLanguage(next)
-        void i18n.changeLanguage(next)
+        window.location.assign(pageUrl(current, next))
       }}
     >
       <svg

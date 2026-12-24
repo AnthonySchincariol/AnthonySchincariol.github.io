@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { resources } from '../src/i18n'
+import { resources } from '../src/i18n/resources'
 
 type Messages = string | { [key: string]: Messages }
 

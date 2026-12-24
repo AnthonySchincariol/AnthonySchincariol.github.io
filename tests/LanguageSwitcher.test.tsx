@@ -2,22 +2,27 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { Layout } from '../src/components/Layout'
-import i18n, { resources } from '../src/i18n'
+import i18n from '../src/i18n'
+import { resources } from '../src/i18n/resources'
+import { act } from 'react'
 import { languageKey } from '../src/i18n/language'
 import { Home } from '../src/pages/Home'
 import { About } from '../src/pages/About'
 import { Projects } from '../src/pages/Projects'
 import { Contact } from '../src/pages/Contact'
-import { pages } from '../src/links'
+import { pages, pageUrl } from '../src/links'
 
 const components = { Home, About, Projects, Contact }
 afterEach(async () => {
+  vi.unstubAllGlobals()
   vi.unstubAllEnvs()
   localStorage.clear()
   await i18n.changeLanguage('en-CA')
 })
-it.each(pages)('translates %s and all shared content in place', async (current) => {
+it.each(pages)('renders localized %s links and switches to the equivalent URL', async (current) => {
   vi.stubEnv('VITE_HUB_URL', '')
+  const assign = vi.fn()
+  vi.stubGlobal('location', { assign })
   const user = userEvent.setup()
   const Page = components[current]
   render(
@@ -26,19 +31,28 @@ it.each(pages)('translates %s and all shared content in place', async (current) 
     </Layout>,
   )
   for (const language of ['en-CA', 'fr-CA'] as const) {
+    await act(async () => {
+      await i18n.changeLanguage(language)
+    })
     const { common, ...translations } = resources[language]
     const page = translations[current]
     expect(document.documentElement.lang).toBe(language)
     expect(document.title).toBe(common.nav[current] + ' | Anthony')
     expect(screen.getByText(common.skip)).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: common.main })).toBeInTheDocument()
-    for (const name of Object.values(common.nav))
-      expect(screen.getByRole('link', { name })).toBeInTheDocument()
+    for (const id of pages)
+      expect(screen.getByRole('link', { name: common.nav[id] })).toHaveAttribute(
+        'href',
+        pageUrl(id, language),
+      )
     expect(screen.getByRole('button', { name: common.menu })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: common.hub.name })).toHaveAccessibleDescription(
       common.hub.missing,
     )
-    expect(screen.getByRole('link', { name: common.footer })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: common.footer })).toHaveAttribute(
+      'href',
+      pageUrl('Contact', language),
+    )
     expect(screen.getByAltText(common.studio)).toBeInTheDocument()
     expect(screen.getByText(page.label)).toBeInTheDocument()
     expect(screen.getByRole('heading')).toHaveTextContent(page.heading + '.')
@@ -53,7 +67,9 @@ it.each(pages)('translates %s and all shared content in place', async (current) 
     const button = screen.getByRole('button', { name: common.switchLanguage })
     expect(button).toHaveTextContent(common.switchCode)
     await user.click(button)
-    expect(button).toHaveFocus()
+    expect(assign).toHaveBeenLastCalledWith(
+      pageUrl(current, language === 'en-CA' ? 'fr-CA' : 'en-CA'),
+    )
     expect(localStorage.getItem(languageKey)).toBe(language === 'en-CA' ? 'fr-CA' : 'en-CA')
   }
 })
