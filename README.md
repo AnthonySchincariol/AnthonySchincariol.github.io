@@ -1,6 +1,6 @@
 # Personal Website
 
-The portfolio is a React multi-page site built for GitHub Pages. The site shell is implemented. Professional content, project details and Hub integration are planned. See [requirements and acceptance criteria](docs/requirements.md) for the release sequence and [AGENTS.md](AGENTS.md) for collaboration rules.
+The portfolio is a React multi-page site built for GitHub Pages. You can access it at [anthonyschincariol.github.io/](https://anthonyschincariol.github.io/) The site shell is implemented. Professional content, project details and Hub integration are planned. See [requirements and acceptance criteria](docs/requirements.md) for the release sequence and [AGENTS.md](AGENTS.md) for collaboration rules.
 
 ## Architecture
 
