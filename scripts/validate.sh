@@ -28,11 +28,12 @@ else
   failed=1
 fi
 
-if command -v semgrep >/dev/null; then
-  check semgrep scan --config p/javascript --config p/typescript --config p/react \
-    --metrics=off --error --strict --exclude node_modules --exclude dist --exclude dist-prefix .
+if command -v uv >/dev/null; then
+  check uv run --locked --group dev semgrep scan \
+    --config p/javascript --config p/typescript --config p/react \
+    --metrics=off --error --strict --exclude .venv --exclude node_modules --exclude dist --exclude dist-prefix .
 else
-  echo 'Missing Semgrep. Install with brew install semgrep' >&2
+  echo 'Missing uv. Install uv and run uv sync --locked in the project root.' >&2
   failed=1
 fi
 

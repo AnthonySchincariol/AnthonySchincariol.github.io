@@ -94,7 +94,25 @@ Use native CSS, TypeScript, SVG, Canvas, Fetch and browser animation APIs. No ro
 
 ## Workflow
 
-Use `nvm install` and `nvm use` for the pinned Node.js 24 release. Run `npm ci` from a clean checkout and `npm run dev` for local development. Use `npm run build` followed by `npm run preview` to inspect dist/. Install Playwright browsers with `npx playwright install --with-deps chromium --only-shell` before browser tests.
+### Local setup
+
+For development and full local validation, install Node.js 24, [uv](https://docs.astral.sh/uv/getting-started/installation/) and the [Gitleaks CLI](https://github.com/gitleaks/gitleaks#installing). With nvm, run `nvm install` once and `nvm use` in each new shell to select the version in `.nvmrc`.
+
+After cloning, run these commands from the repository root:
+
+```sh
+npm ci
+uv sync --locked
+npx playwright install --with-deps chromium --only-shell
+```
+
+Run `npm run dev` to start Vite. Use `npm run build` followed by `npm run preview` to inspect `dist/`. Only Node.js and npm are needed to develop and build the site.
+
+Run `./scripts/validate.sh` for the security scans, clean npm install, audit, quality checks, tests and both deployment bases. It needs network access for scanner rules and npm. Gitleaks runs separately from Python. The script runs Semgrep through `uv run --locked` without requiring shell activation.
+
+`uv sync --locked` creates or updates the ignored `.venv/` using `.python-version`, `pyproject.toml` and `uv.lock`. Repeat it after pulling Python dependency changes. Use `uv add --dev <package>` or `uv remove --dev <package>` for Python validation tools and commit the updated manifest and lockfile together.
+
+### Pull requests and deployment
 
 Use GitHub Flow. Branch from main, implement one acceptance slice, open a pull request and review the diff. CI runs `npm ci`, then the npm scripts `typecheck`, `lint`, `format:check`, `test` (Vitest run), `build` and `test:e2e` (Playwright against the build). Install browser dependencies before the last step.
 

@@ -5,7 +5,7 @@ import hooks from 'eslint-plugin-react-hooks'
 import prettier from 'eslint-config-prettier'
 import globals from 'globals'
 export default defineConfig(
-  globalIgnores(['dist', 'dist-prefix', 'coverage', 'playwright-report', 'test-results']),
+  globalIgnores(['.venv', 'dist', 'dist-prefix', 'coverage', 'playwright-report', 'test-results']),
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],
