@@ -1,22 +1,21 @@
-import { useTranslation } from 'react-i18next'
-import { usePageUrl } from '../hooks/usePageUrl'
+import { useMotionEnabled } from '../hooks/useMotionEnabled'
+import { HeroSection } from '../components/home/HeroSection'
+import { SummarySection } from '../components/home/SummarySection'
+import { SkillsSection } from '../components/home/SkillsSection'
+import { FeaturedWorkSection } from '../components/home/FeaturedWorkSection'
+import { ContactSection } from '../components/home/ContactSection'
+import './Home.css'
+
 export function Home() {
-  const pageUrl = usePageUrl()
-  const { t } = useTranslation(['Home', 'common'])
+  const motionEnabled = useMotionEnabled()
+
   return (
-    <>
-      <div className="label">{t('label')}</div>
-      <h1>
-        {t('heading')}
-        <span>.</span>
-      </h1>
-      <p>{t('body')}</p>
-      <div className="actions">
-        <a className="primary" href={pageUrl('Projects')}>
-          {t('common:viewProjects')} <span aria-hidden="true">→</span>
-        </a>
-        <a href={pageUrl('About')}>{t('about')}</a>
-      </div>
-    </>
+    <div className="home-page" data-motion={motionEnabled ? 'enabled' : 'disabled'}>
+      <HeroSection />
+      <SummarySection motionEnabled={motionEnabled} />
+      <SkillsSection motionEnabled={motionEnabled} />
+      <FeaturedWorkSection motionEnabled={motionEnabled} />
+      <ContactSection motionEnabled={motionEnabled} />
+    </div>
   )
 }

@@ -3,5 +3,81 @@
   "heading": "Soy Anthony",
   "body": "Te doy la bienvenida a mi rincón de la web. Descubre mis proyectos y conóceme un poco mejor.",
   "description": "Descubre el porfolio personal de Anthony, sus proyectos y su trayectoria.",
-  "about": "Más sobre mí"
+  "about": "Más sobre mí",
+  "hero": {
+    "scrollCue": "Desliza para explorar",
+    "scrollCueLabel": "Bajar a la sección de resumen"
+  },
+  "summary": {
+    "sectionName": "Resumen",
+    "heading": "Construyendo software claro y fiable, con espacio para la curiosidad.",
+    "body": "Texto editorial temporal para explorar el ritmo y la jerarquía visual de la portada antes de incorporar los detalles profesionales definitivos. El enfoque se centra en una arquitectura legible, interfaces cuidadas y buenos hábitos de ingeniería.",
+    "pillars": {
+      "systems": {
+        "title": "Sistemas estructurados",
+        "detail": "Componentes mantenibles, límites claros y comportamiento predecible."
+      },
+      "interfaces": {
+        "title": "Oficio y accesibilidad",
+        "detail": "Diseños adaptables, tipografía clara e interacciones cómodas con teclado."
+      },
+      "exploration": {
+        "title": "Curiosidad aplicada",
+        "detail": "Probar ideas nuevas en prototipos pequeños antes de adoptarlas."
+      }
+    }
+  },
+  "skills": {
+    "sectionName": "Capacidades",
+    "heading": "Herramientas técnicas",
+    "note": "Áreas y herramientas provisionales mostradas para validar la composición de esta sección.",
+    "diagramHint": "Mueve el puntero sobre la cuadrícula isométrica en escritorio para explorar los bloques.",
+    "categories": {
+      "software": {
+        "title": "Desarrollo de software",
+        "summary": "Interfaces web tipadas, aplicaciones estructuradas y límites limpios entre módulos.",
+        "focus": "Arquitectura de componentes, CSS adaptable e interfaces accesibles"
+      },
+      "ai": {
+        "title": "Inteligencia artificial",
+        "summary": "Experimentación con flujos de modelos de lenguaje, evaluación estructurada y utilidades prácticas.",
+        "focus": "Flujos de prompts, salidas estructuradas y scripts de evaluación"
+      },
+      "tools": {
+        "title": "Herramientas de desarrollo",
+        "summary": "Control de versiones, comprobaciones automáticas y compilaciones locales reproducibles.",
+        "focus": "Pruebas automatizadas, análisis estático y validación continua"
+      }
+    }
+  },
+  "work": {
+    "sectionName": "Vistas previas",
+    "heading": "Proyectos destacados",
+    "disclaimer": "Solo diseños de demostración. Los ejemplos siguientes ilustran el ritmo visual y se sustituirán por proyectos reales.",
+    "sampleTag": "Muestra {{number}} · Concepto de demostración",
+    "exploreAll": "Explorar la página de proyectos",
+    "items": {
+      "topology": {
+        "title": "Estructura de porfolio estático",
+        "summary": "Muestra provisional que ilustra un diagrama de arquitectura multipágina, separación limpia de capas y entrega multilingüe.",
+        "previewAlt": "Esquema técnico que ilustra una arquitectura web en tres partes con módulos conectados e indicadores de estado"
+      },
+      "workbench": {
+        "title": "Boceto de flujo de evaluación",
+        "summary": "Muestra provisional con una composición editorial invertida para un flujo de IA aplicada con comprobaciones repetibles.",
+        "previewAlt": "Diagrama geométrico de flujo que muestra etapas en capas desde entradas hasta verificaciones estructuradas"
+      },
+      "canvas": {
+        "title": "Lienzo retro de píxeles",
+        "summary": "Muestra provisional que explora un marco panorámico inspirado en monitores retro, cuadrículas técnicas y movimiento sutil.",
+        "previewAlt": "Ilustración panorámica sobre cuadrícula técnica de un lienzo de terminal retro con marcas de coordenadas y bloques geométricos"
+      }
+    }
+  },
+  "contact": {
+    "sectionName": "Siguiente paso",
+    "heading": "¿Te gustaría ponerte en contacto?",
+    "body": "Tanto si estás revisando este porfolio, explorando una colaboración o simplemente quieres saludar, la página de contacto es la mejor forma de escribirme.",
+    "action": "Ir a la página de contacto"
+  }
 }

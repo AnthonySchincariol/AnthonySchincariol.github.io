@@ -2,13 +2,20 @@
 * {
   box-sizing: border-box;
 }
+html {
+  scroll-behavior: auto;
+}
+@media (min-width: 961px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font:
-    16px/1.5 system-ui,
-    sans-serif;
+  font: 16px/1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
 }
 #root {
   min-height: 100svh;
@@ -39,6 +46,7 @@ button {
   top: -100px;
   background: var(--bg);
   padding: 12px;
+  z-index: 50;
 }
 .skip:focus {
   top: 8px;
@@ -117,6 +125,12 @@ nav [aria-current] {
 }
 main {
   flex: 1;
+}
+main.page-scrolling {
+  width: 100%;
+  overflow-x: clip;
+}
+main.page-split {
   display: grid;
   grid-template-columns: 1.12fr 1fr;
   align-items: center;
@@ -137,13 +151,14 @@ main {
   content: '>_ ';
   letter-spacing: 0;
 }
-h1 {
+main.page-split h1,
+.home-hero h1 {
   font-size: clamp(3rem, 6.55vw, 88px);
   letter-spacing: -0.022em;
   line-height: 1.1;
   margin: 20px 0 24px;
 }
-p {
+main.page-split p {
   max-width: 455px;
   font-size: clamp(18px, 1.55vw, 21px);
   line-height: 1.65;
@@ -170,15 +185,39 @@ p {
 .actions .primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #211711;
+  color: var(--accent-ink);
 }
 .actions .primary:hover {
-  background: #ffbc8d;
+  background: var(--accent-hover);
 }
 .actions span,
 footer a span {
   font-size: 22px;
   line-height: 1;
+}
+@media (min-width: 961px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  nav a,
+  footer a,
+  .actions a {
+    transition:
+      color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard),
+      transform var(--duration-fast) var(--ease-out);
+  }
+  .actions a span,
+  footer a span {
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+  .actions a:hover {
+    transform: translateY(-1px);
+  }
+  .actions a:hover span {
+    transform: translateX(3px);
+  }
+  footer a:hover span {
+    transform: translate(2px, -2px);
+  }
 }
 footer {
   color: var(--dim);
@@ -219,29 +258,29 @@ footer a {
     padding: 8px 0 24px;
     gap: 20px;
   }
-  main {
+  main.page-split {
     grid-template-columns: 1fr;
     text-align: center;
     gap: 34px;
     align-content: center;
     padding-block: 42px;
   }
-  p,
-  .studio {
+  main.page-split p,
+  main.page-split .studio {
     margin-inline: auto;
   }
-  .studio {
+  main.page-split .studio {
     max-width: 370px;
     width: 90%;
   }
-  h1 {
+  main.page-split h1 {
     font-size: clamp(36px, 12vw, 72px);
     margin: 15px 0 18px;
   }
-  p {
+  main.page-split p {
     font-size: 17px;
   }
-  .actions {
+  main.page-split .actions {
     justify-content: center;
     margin-top: 26px;
     gap: 12px;

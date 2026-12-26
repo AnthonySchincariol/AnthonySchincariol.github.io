@@ -3,5 +3,81 @@
   "heading": "I’m Anthony",
   "body": "Welcome to my little corner of the web. Explore my projects and get to know me.",
   "description": "Explore Anthony’s personal portfolio, projects and background.",
-  "about": "About me"
+  "about": "About me",
+  "hero": {
+    "scrollCue": "Scroll to explore",
+    "scrollCueLabel": "Scroll down to the overview section"
+  },
+  "summary": {
+    "sectionName": "Overview",
+    "heading": "Building clear, dependable software with room for curiosity.",
+    "body": "Temporary editorial copy exploring homepage rhythm and visual hierarchy before final professional details are added. The focus is on readable architecture, thoughtful interfaces and practical engineering habits.",
+    "pillars": {
+      "systems": {
+        "title": "Structured systems",
+        "detail": "Maintainable components, explicit boundaries and predictable behaviour."
+      },
+      "interfaces": {
+        "title": "Accessible craft",
+        "detail": "Responsive layouts, clear typography and keyboard-friendly interactions."
+      },
+      "exploration": {
+        "title": "Applied curiosity",
+        "detail": "Testing new ideas in small prototypes before adopting them."
+      }
+    }
+  },
+  "skills": {
+    "sectionName": "Capabilities",
+    "heading": "Technical toolkit",
+    "note": "Provisional areas and everyday tools shown to test the section layout.",
+    "diagramHint": "Move the pointer across the isometric grid on desktop to inspect clusters.",
+    "categories": {
+      "software": {
+        "title": "Software development",
+        "summary": "Typed front-end interfaces, structured web applications and clean module boundaries.",
+        "focus": "Component architecture, responsive CSS and accessible UI patterns"
+      },
+      "ai": {
+        "title": "Artificial intelligence",
+        "summary": "Experimenting with applied language workflows, structured evaluation and practical tooling.",
+        "focus": "Prompt workflows, structured outputs and evaluation scripts"
+      },
+      "tools": {
+        "title": "Development tools",
+        "summary": "Version control, automated checks and reproducible local builds that keep changes reliable.",
+        "focus": "Automated testing, static analysis and continuous validation"
+      }
+    }
+  },
+  "work": {
+    "sectionName": "Selected previews",
+    "heading": "Featured work",
+    "disclaimer": "Demonstration layouts only. Sample concepts below illustrate visual pacing and will be replaced by finished project entries.",
+    "sampleTag": "Sample {{number}} · Demonstration concept",
+    "exploreAll": "Explore the projects page",
+    "items": {
+      "topology": {
+        "title": "Static Portfolio Shell",
+        "summary": "Placeholder showcase demonstrating a multi-page architecture diagram, clean separation of tiers and localized delivery.",
+        "previewAlt": "Technical schematic illustrating a three-part web architecture with connected modules and status indicators"
+      },
+      "workbench": {
+        "title": "Evaluation Pipeline Sketch",
+        "summary": "Placeholder showcase illustrating an editorial split layout for an applied AI workflow with structured inputs and repeatable checks.",
+        "previewAlt": "Geometric pipeline diagram showing layered stages moving from input prompts to structured verification"
+      },
+      "canvas": {
+        "title": "Retro Pixel Viewport",
+        "summary": "Placeholder showcase exploring a full-width horizontal visual frame inspired by retro monitors, drafting grids and subtle motion.",
+        "previewAlt": "Wide drafting-grid illustration of a retro terminal canvas with coordinate ticks and geometric pixel blocks"
+      }
+    }
+  },
+  "contact": {
+    "sectionName": "Next step",
+    "heading": "Interested in connecting?",
+    "body": "Whether you are reviewing this portfolio, exploring a collaboration or simply want to say hello, the contact page is the best place to reach me.",
+    "action": "Open contact page"
+  }
 }

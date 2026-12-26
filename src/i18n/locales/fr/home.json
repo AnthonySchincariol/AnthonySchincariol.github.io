@@ -3,5 +3,81 @@
   "heading": "Je suis Anthony",
   "body": "Bienvenue dans mon petit coin du Web. Découvrez mes projets et apprenez à me connaître.",
   "description": "Découvrez le portfolio, les projets et le parcours d’Anthony.",
-  "about": "À propos de moi"
+  "about": "À propos de moi",
+  "hero": {
+    "scrollCue": "Défiler pour découvrir",
+    "scrollCueLabel": "Descendre vers la section d’aperçu"
+  },
+  "summary": {
+    "sectionName": "Aperçu",
+    "heading": "Concevoir des logiciels clairs et fiables, avec une place pour la curiosité.",
+    "body": "Texte éditorial temporaire servant à explorer le rythme et la hiérarchie visuelle de la page d’accueil avant d’ajouter le contenu professionnel définitif. L’accent est mis sur une architecture lisible, des interfaces soignées et de bonnes pratiques d’ingénierie.",
+    "pillars": {
+      "systems": {
+        "title": "Systèmes structurés",
+        "detail": "Composants maintenables, frontières claires et comportement prévisible."
+      },
+      "interfaces": {
+        "title": "Soin et accessibilité",
+        "detail": "Mises en page adaptatives, typographie nette et navigation fluide au clavier."
+      },
+      "exploration": {
+        "title": "Curiosité appliquée",
+        "detail": "Mise à l’essai d’idées dans de petits prototypes avant leur adoption."
+      }
+    }
+  },
+  "skills": {
+    "sectionName": "Savoir-faire",
+    "heading": "Boîte à outils technique",
+    "note": "Domaines et outils provisoires présentés pour valider la mise en page de cette section.",
+    "diagramHint": "Déplacez le pointeur sur la grille isométrique sur ordinateur pour explorer les groupes.",
+    "categories": {
+      "software": {
+        "title": "Développement logiciel",
+        "summary": "Interfaces Web typées, applications structurées et séparation propre des modules.",
+        "focus": "Architecture de composants, CSS adaptatif et interfaces accessibles"
+      },
+      "ai": {
+        "title": "Intelligence artificielle",
+        "summary": "Expérimentation de flux de travail liés aux modèles de langage, évaluation structurée et outils pratiques.",
+        "focus": "Flux de requêtes, sorties structurées et scripts d’évaluation"
+      },
+      "tools": {
+        "title": "Outils de développement",
+        "summary": "Gestion de versions, vérifications automatisées et compilations locales reproductibles.",
+        "focus": "Tests automatisés, analyse statique et validation continue"
+      }
+    }
+  },
+  "work": {
+    "sectionName": "Aperçus choisis",
+    "heading": "Projets en vedette",
+    "disclaimer": "Mises en page de démonstration seulement. Les exemples ci-dessous illustrent le rythme visuel et seront remplacés par de vrais projets.",
+    "sampleTag": "Exemple {{number}} · Concept de démonstration",
+    "exploreAll": "Explorer la page Projets",
+    "items": {
+      "topology": {
+        "title": "Architecture de portfolio statique",
+        "summary": "Exemple provisoire illustrant un schéma d’architecture multipage, une séparation nette des couches et une diffusion multilingue.",
+        "previewAlt": "Schéma technique illustrant une architecture Web en trois volets avec modules reliés et témoins d’état"
+      },
+      "workbench": {
+        "title": "Esquisse de pipeline d’évaluation",
+        "summary": "Exemple provisoire présentant une composition éditoriale inversée pour un flux d’IA appliquée avec vérifications reproductibles.",
+        "previewAlt": "Diagramme géométrique illustrant des étapes superposées passant des entrées aux vérifications structurées"
+      },
+      "canvas": {
+        "title": "Canevas rétro à pixels",
+        "summary": "Exemple provisoire explorant un cadre visuel panoramique inspiré des écrans rétro, des grilles techniques et d’un mouvement discret.",
+        "previewAlt": "Illustration panoramique sur grille technique représentant un canevas de terminal rétro avec repères et blocs géométriques"
+      }
+    }
+  },
+  "contact": {
+    "sectionName": "Suite",
+    "heading": "Envie d’échanger?",
+    "body": "Que vous consultiez ce portfolio, envisagiez une collaboration ou souhaitiez simplement dire bonjour, la page de contact est le meilleur moyen de me joindre.",
+    "action": "Ouvrir la page de contact"
+  }
 }

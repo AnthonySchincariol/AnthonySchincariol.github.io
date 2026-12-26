@@ -14,7 +14,7 @@ test('uses Canadian French and remembers explicit choices across navigation and 
     'content',
     /Découvrez le portfolio/,
   )
-  await expect(page.getByRole('heading')).toHaveText('Je suis Anthony.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Je suis Anthony.')
   await page.getByRole('combobox', { name: 'Changer de langue' }).selectOption('en-CA')
   await expect(page).toHaveURL('./')
   await expect(html).toHaveAttribute('lang', 'en-CA')
@@ -137,7 +137,7 @@ test.describe('Spanish routes', () => {
   test('uses Spanish on first visit and keeps page links in Spanish', async ({ page }, info) => {
     await page.goto('./')
     await expect(page).toHaveURL('es/')
-    await expect(page.getByRole('heading')).toHaveText('Soy Anthony.')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Soy Anthony.')
     const select = page.getByRole('combobox', { name: 'Cambiar de idioma' })
     await expect(select.locator('option')).toHaveText(['English', 'Français', 'Español'])
     await page.getByRole('link', { name: 'Más sobre mí' }).click()
