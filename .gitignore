@@ -21,6 +21,10 @@ test-results/
 
 *.local
 
+# Personal command notes and local reviewer output
+quick_command_reference.md
+.ai-reviews/
+
 # ==========================================
 # macOS
 # ==========================================

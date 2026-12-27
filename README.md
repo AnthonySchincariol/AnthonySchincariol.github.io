@@ -112,6 +112,14 @@ Run `./scripts/validate.sh` for the security scans, clean npm install, audit, qu
 
 `uv sync --locked` creates or updates the ignored `.venv/` using `.python-version`, `pyproject.toml` and `uv.lock`. Repeat it after pulling Python dependency changes. Use `uv add --dev <package>` or `uv remove --dev <package>` for Python validation tools and commit the updated manifest and lockfile together.
 
+### Optional local review
+
+The optional `scripts/review.py` wrapper requires a separate local_LLM checkout, its configured models and the LM Studio or Bionic CLI (`lms`). Set `LOCAL_REVIEW_DIR` to the checkout root if it differs from `../../local_LLM/local_LLM` relative to this repository. Development, builds and CI work without it.
+
+Run `uv run --locked python scripts/review.py --help` for presets. Use `code-diff` for local changes. Add `--dry-run` to preview scope without running validation, loading models or writing reports. Each real run uses a fresh, ignored subdirectory of `.ai-reviews/`.
+
+Running `uv run --locked python scripts/review.py security-full security-deep` shares one `./scripts/validate.sh` run. This includes `npm ci`, which replaces `node_modules/`, and rebuilds generated output. The wrapper saves combined output and exit status in `validation.log` and `validation.exit`. To reuse those files without rerunning validation, add `--validation-dir .ai-reviews/<run>` only when the checkout still matches. A failed check still reaches the reviewer and real runs exit nonzero. Keep logs private and verify findings against the source and tests.
+
 ### Pull requests and deployment
 
 Use GitHub Flow. Branch from main, implement one acceptance slice, open a pull request and review the diff. CI runs `npm ci`, then the npm scripts `typecheck`, `lint`, `format:check`, `test` (Vitest run), `build` and `test:e2e` (Playwright against the build). Install browser dependencies before the last step.
