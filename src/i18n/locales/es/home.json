@@ -1,7 +1,35 @@
 {
-  "label": "¡Hola, mundo!",
-  "heading": "Soy Anthony",
-  "body": "Te doy la bienvenida a mi rincón de la web. Descubre mis proyectos y conóceme un poco mejor.",
-  "description": "Descubre el porfolio personal de Anthony, sus proyectos y su trayectoria.",
-  "about": "Más sobre mí"
+  "heading": "Anthony Schincariol",
+  "body": "Creo software inteligente, herramientas de desarrollo y experiencias interactivas.",
+  "description": "Descubre el trabajo de Anthony Schincariol en inteligencia artificial, herramientas de desarrollo y software interactivo.",
+  "scroll": "Desplázate para explorar",
+  "about": "Sobre mí",
+  "bio": "Soy informático especializado en inteligencia artificial y aprendizaje automático, con experiencia en el desarrollo de interfaces web y herramientas de programación asistida por IA.",
+  "more": "Más sobre mí",
+  "pause": "Pausar animación",
+  "resume": "Reanudar animación",
+  "neuron": "Capa {{layer}} · Neurona {{index}} · Activación {{value}}",
+  "actor": "Red del actor",
+  "demo": "Política de demostración",
+  "agent": "Agente controlado",
+  "guide": "Mueve el puntero para guiar el objetivo. El agente cian lo sigue con pesos definidos a mano.",
+  "featured": "Proyectos destacados",
+  "projects": "Todos los proyectos",
+  "contact": "Hablemos",
+  "reach": "Contacta conmigo",
+  "review": {
+    "title": "Revisor de código con un LLM local",
+    "summary": "Una herramienta de línea de comandos para revisar cambios en el código con un modelo de lenguaje local.",
+    "tech": "Python · Modelos de lenguaje · Flujos de trabajo con agentes"
+  },
+  "multi": {
+    "title": "Aprendizaje por refuerzo multiagente",
+    "summary": "Cómo aprenden los agentes a tomar decisiones dentro de un entorno compartido.",
+    "tech": "Python · PyTorch · PettingZoo"
+  },
+  "transfer": {
+    "title": "Transferencia de expresiones faciales",
+    "summary": "Cómo un modelo generativo puede transferir una expresión de un rostro a otro.",
+    "tech": "PyTorch · Redes generativas antagónicas · Visión artificial"
+  }
 }

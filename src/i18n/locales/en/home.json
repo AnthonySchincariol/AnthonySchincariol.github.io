@@ -1,7 +1,35 @@
 {
-  "label": "Hello, world!",
-  "heading": "I’m Anthony",
-  "body": "Welcome to my little corner of the web. Explore my projects and get to know me.",
-  "description": "Explore Anthony’s personal portfolio, projects and background.",
-  "about": "About me"
+  "heading": "Anthony Schincariol",
+  "body": "I build intelligent software, developer tools and interactive experiences.",
+  "description": "Explore Anthony Schincariol’s work in artificial intelligence, developer tools and interactive software.",
+  "scroll": "Scroll to explore",
+  "about": "About me",
+  "bio": "I’m a computer scientist specializing in artificial intelligence and machine learning, with experience building frontend applications and AI-assisted development tools.",
+  "more": "More about me",
+  "pause": "Pause motion",
+  "resume": "Resume motion",
+  "neuron": "Layer {{layer}} · Neuron {{index}} · Activation {{value}}",
+  "actor": "Actor network",
+  "demo": "Demonstration policy",
+  "agent": "Controlled agent",
+  "guide": "Move your pointer to guide the target. The cyan agent follows it using hand-set weights.",
+  "featured": "Featured projects",
+  "projects": "All projects",
+  "contact": "Let’s connect",
+  "reach": "Contact me",
+  "review": {
+    "title": "Local LLM Code Reviewer",
+    "summary": "A command-line tool for reviewing code changes with a language model running locally.",
+    "tech": "Python · LLMs · Agentic workflows"
+  },
+  "multi": {
+    "title": "Multi-Agent Reinforcement Learning",
+    "summary": "Exploring how agents learn to make decisions in a shared environment.",
+    "tech": "Python · PyTorch · PettingZoo"
+  },
+  "transfer": {
+    "title": "Facial Expression Transfer",
+    "summary": "Exploring how a generative model can transfer an expression from one face to another.",
+    "tech": "PyTorch · GANs · Computer vision"
+  }
 }

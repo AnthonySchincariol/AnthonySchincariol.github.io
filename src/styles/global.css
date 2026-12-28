@@ -72,8 +72,8 @@ footer .wrap {
   letter-spacing: -0.3px;
   gap: 11px;
 }
-#menu {
-  gap: clamp(32px, 6vw, 100px);
+.bar > .hub {
+  margin-left: clamp(32px, 6vw, 100px);
 }
 nav {
   gap: clamp(24px, 3vw, 48px);
@@ -199,6 +199,14 @@ footer a {
   .bar {
     flex-wrap: wrap;
     min-height: 74px;
+  }
+  .bar > .hub {
+    order: 1;
+    width: 100%;
+    margin: 0 0 10px;
+  }
+  #menu {
+    order: 2;
   }
   .toggle {
     display: flex;

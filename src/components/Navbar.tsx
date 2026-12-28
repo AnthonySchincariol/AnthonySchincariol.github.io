@@ -20,9 +20,22 @@ export function Navbar({ current }: { current: Page }) {
           }
         }}
       >
-        <a className="brand" href={pageUrl('Home')}>
-          <img width="38" height="38" src={siteUrl('favicon.svg')} alt="" />
-          Anthony
+        <a className="brand" href={pageUrl('Home')} aria-label={t('nav.Home') + ' · Anthony'}>
+          {current === 'Home' ? (
+            <svg width="52" height="32" viewBox="0 0 54 32" fill="none" aria-hidden="true">
+              <path stroke="currentColor" strokeWidth="3.7" d="M2 29 16 4h3l13 25M9 20h17" />
+              <path
+                stroke="var(--accent)"
+                strokeWidth="3.7"
+                d="M51 5H35a5.5 5.5 0 0 0 0 11h9a5.5 5.5 0 0 1 0 11H34"
+              />
+            </svg>
+          ) : (
+            <>
+              <img width="38" height="38" src={siteUrl('favicon.svg')} alt="" />
+              Anthony
+            </>
+          )}
         </a>
         <LanguageSwitcher current={current} />
         <button
@@ -49,8 +62,8 @@ export function Navbar({ current }: { current: Page }) {
               </a>
             ))}
           </nav>
-          <ActivityHubButton />
         </div>
+        <ActivityHubButton />
       </div>
     </header>
   )

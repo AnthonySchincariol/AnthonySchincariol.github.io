@@ -13,10 +13,15 @@ for (const name of pages) {
       if (refresh) await page.reload()
       await expect(page).toHaveTitle(name + ' | Anthony')
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      await expect(page.locator('.studio')).toHaveJSProperty('complete', true)
-      expect(
-        await page.locator('.studio').evaluate((el) => (el as HTMLImageElement).naturalWidth),
-      ).toBeGreaterThan(0)
+      if (name === 'Home') {
+        await expect(page.locator('.studio')).toHaveCount(0)
+        await expect(page.getByRole('article')).toHaveCount(3)
+      } else {
+        await expect(page.locator('.studio')).toHaveJSProperty('complete', true)
+        expect(
+          await page.locator('.studio').evaluate((el) => (el as HTMLImageElement).naturalWidth),
+        ).toBeGreaterThan(0)
+      }
       if (info.project.name === 'mobile') {
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,

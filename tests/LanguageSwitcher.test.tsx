@@ -52,9 +52,20 @@ it.each(pages)('renders localized %s links and switches to the equivalent URL', 
       'href',
       pageUrl('Contact', language),
     )
-    expect(screen.getByAltText(common.studio)).toBeInTheDocument()
-    expect(screen.getByText(page.label)).toBeInTheDocument()
-    expect(screen.getByRole('heading')).toHaveTextContent(page.heading + '.')
+    if ('label' in page) {
+      expect(screen.getByAltText(common.studio)).toBeInTheDocument()
+      expect(screen.getByText(page.label)).toBeInTheDocument()
+      expect(screen.getByRole('heading')).toHaveTextContent(page.heading + '.')
+    } else {
+      expect(screen.queryByAltText(common.studio)).not.toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(page.heading)
+      expect(screen.getByText(page.bio)).toBeInTheDocument()
+      expect(screen.getAllByRole('article')).toHaveLength(3)
+      expect(screen.getByRole('link', { name: page.reach })).toHaveAttribute(
+        'href',
+        pageUrl('Contact', language),
+      )
+    }
     expect(screen.getByText(page.body)).toBeInTheDocument()
     expect(
       screen.getByRole('link', {
@@ -62,7 +73,10 @@ it.each(pages)('renders localized %s links and switches to the equivalent URL', 
       }),
     ).toBeInTheDocument()
     if (current === 'Home')
-      expect(screen.getByRole('link', { name: translations.Home.about })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: translations.Home.more })).toHaveAttribute(
+        'href',
+        pageUrl('About', language),
+      )
     const select = screen.getByRole('combobox', { name: common.switchLanguage })
     expect(select).toHaveValue(language)
     for (const next of languages) {

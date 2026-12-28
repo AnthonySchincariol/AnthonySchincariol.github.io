@@ -1,7 +1,35 @@
 {
-  "label": "Bonjour tout le monde!",
-  "heading": "Je suis Anthony",
-  "body": "Bienvenue dans mon petit coin du Web. Découvrez mes projets et apprenez à me connaître.",
-  "description": "Découvrez le portfolio, les projets et le parcours d’Anthony.",
-  "about": "À propos de moi"
+  "heading": "Anthony Schincariol",
+  "body": "Je crée des logiciels intelligents, des outils de développement et des expériences interactives.",
+  "description": "Découvrez le portfolio d’Anthony Schincariol en intelligence artificielle, en outils de développement et en logiciels interactifs.",
+  "scroll": "Défiler pour explorer",
+  "about": "À propos de moi",
+  "bio": "Je suis informaticien spécialisé en intelligence artificielle et en apprentissage automatique. J’ai conçu des interfaces Web et des outils de développement assisté par l’IA.",
+  "more": "En savoir plus sur moi",
+  "pause": "Mettre en pause",
+  "resume": "Reprendre l’animation",
+  "neuron": "Couche {{layer}} · Neurone {{index}} · Activation {{value}}",
+  "actor": "Réseau de l’acteur",
+  "demo": "Politique de démonstration",
+  "agent": "Agent contrôlé",
+  "guide": "Déplacez le pointeur pour guider la cible. L’agent cyan la suit grâce à des poids définis à la main.",
+  "featured": "Projets en vedette",
+  "projects": "Tous les projets",
+  "contact": "Gardons le contact",
+  "reach": "Me contacter",
+  "review": {
+    "title": "Révision de code par un LLM local",
+    "summary": "Un outil en ligne de commande pour réviser les changements au code avec un modèle de langage exécuté localement.",
+    "tech": "Python · Grands modèles de langage · Flux de travail agentiques"
+  },
+  "multi": {
+    "title": "Apprentissage par renforcement multiagent",
+    "summary": "Comment des agents apprennent à prendre des décisions dans un environnement partagé.",
+    "tech": "Python · PyTorch · PettingZoo"
+  },
+  "transfer": {
+    "title": "Transfert d’expressions faciales",
+    "summary": "Comment un modèle génératif peut transférer une expression d’un visage à un autre.",
+    "tech": "PyTorch · Réseaux antagonistes génératifs · Vision par ordinateur"
+  }
 }

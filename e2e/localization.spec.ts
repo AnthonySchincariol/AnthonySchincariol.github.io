@@ -14,7 +14,8 @@ test('uses Canadian French and remembers explicit choices across navigation and 
     'content',
     /Découvrez le portfolio/,
   )
-  await expect(page.getByRole('heading')).toHaveText('Je suis Anthony.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anthony Schincariol')
+  await expect(page.getByText(/Je crée des logiciels/)).toBeVisible()
   await page.getByRole('combobox', { name: 'Changer de langue' }).selectOption('en-CA')
   await expect(page).toHaveURL('./')
   await expect(html).toHaveAttribute('lang', 'en-CA')
@@ -112,7 +113,7 @@ test.describe('localized history and persistence', () => {
     await expect(page).toHaveURL('fr/a-propos/')
     await page.locator('.brand').click()
     await expect(page).toHaveURL('fr/')
-    await expect(page.getByRole('link', { name: 'À propos de moi' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'En savoir plus sur moi' })).toHaveAttribute(
       'href',
       new URL('fr/a-propos/', baseURL).pathname,
     )
@@ -137,7 +138,8 @@ test.describe('Spanish routes', () => {
   test('uses Spanish on first visit and keeps page links in Spanish', async ({ page }, info) => {
     await page.goto('./')
     await expect(page).toHaveURL('es/')
-    await expect(page.getByRole('heading')).toHaveText('Soy Anthony.')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anthony Schincariol')
+    await expect(page.getByText(/Creo software inteligente/)).toBeVisible()
     const select = page.getByRole('combobox', { name: 'Cambiar de idioma' })
     await expect(select.locator('option')).toHaveText(['English', 'Français', 'Español'])
     await page.getByRole('link', { name: 'Más sobre mí' }).click()

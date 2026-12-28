@@ -53,7 +53,10 @@ function checkKeys(english: Messages, translated: Messages, locale: Language = '
       const a = source.get(form) ?? source.get('other')!
       const b = target.get(form) ?? target.get('other')!
       expect(variables(b), id + ' ' + form).toEqual(variables(a))
-      if (
+      if (id === 'Home.heading' || id === 'Home.multi.tech') {
+        // Personal and library names keep the same spelling in all three languages.
+        expect(b, id).toBe(a)
+      } else if (
         locale !== 'fr-CA' ||
         !['common.menu', 'common.nav.Contact', 'Projects.label'].includes(id)
       ) {
