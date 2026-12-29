@@ -11,13 +11,32 @@ import {
   Vector3,
   type PerspectiveCamera,
 } from 'three'
-import { clamp, sizes, view } from '../config'
+import { sizes, view } from '../config'
 import { neurons, offsets } from './layout'
 import { housing, wireMaterial } from './materials'
 import { strongest, type Actor } from './inference'
 import type { Point } from '../simulation/environment'
 
-export function networkRenderer(actor: Actor) {
+// Each layer's 95th absolute weight percentile anchors a symmetric, bounded
+// visual scale. Calculate once on selection, never transform inference data.
+function paths(actor: Actor) {
+  const scales = actor.layers.map(({ weights }) => {
+    const sorted = weights.map(Math.abs).sort()
+    return sorted[Math.floor(0.95 * sorted.length)] || 1
+  })
+  return neurons.slice(sizes[0]).map(({ layer, index }) => {
+    const width = sizes[layer - 1]
+    return {
+      row: actor.contributions[layer - 1].subarray(index * width, (index + 1) * width),
+      weights: actor.layers[layer - 1].weights.subarray(index * width, (index + 1) * width),
+      scale: scales[layer - 1],
+      selected: new Int16Array(view.incoming).fill(-1),
+      offset: offsets[layer - 1],
+    }
+  })
+}
+
+export function networkRenderer(initial: Actor) {
   const group = new Group()
   const geometry = new SphereGeometry(1, 32, 24)
   const distant = new SphereGeometry(1, 16, 12)
@@ -32,14 +51,8 @@ export function networkRenderer(actor: Actor) {
   const positions = neurons.map(() => new Vector3())
   const matrix = new Matrix4(),
     projected = new Vector3()
-  const incoming = neurons.slice(sizes[0]).map(({ layer, index }) => {
-    const width = sizes[layer - 1]
-    return {
-      row: actor.contributions[layer - 1].subarray(index * width, (index + 1) * width),
-      selected: new Int16Array(view.incoming).fill(-1),
-      offset: offsets[layer - 1],
-    }
-  })
+  let actor = initial
+  let incoming = paths(actor)
   const scratch = new Int16Array(view.incoming)
   const wires = new BufferGeometry()
   // Reserve one segment for inspecting a quiet input whose paths are all
@@ -61,15 +74,22 @@ export function networkRenderer(actor: Actor) {
     camera: PerspectiveCamera,
     time: number,
     dt: number,
-    action: number,
+    selectedActor: Actor,
+    highlight: number,
+    inspect: (hit: number) => number,
     cursor?: Point,
   ) {
-    bodies.geometry = camera.position.z > 12 ? distant : geometry
-    const refresh = time - lastSelection > 0.16
-    if (refresh) lastSelection = time
+    bodies.geometry = Math.abs(camera.position.x) > 22 ? distant : geometry
+    const changed = selectedActor !== actor
+    if (changed) {
+      actor = selectedActor
+      incoming = paths(actor)
+    }
+    const refresh = changed || actor.revision !== lastSelection
+    lastSelection = actor.revision
     let hovered = -1,
       nearest = Infinity
-    const blend = 1 - Math.exp(-dt * 9)
+    const blend = changed || !dt ? 1 : 1 - Math.exp(-dt * 10)
     for (let i = 0; i < neurons.length; i++) {
       const { x, y, z, radius } = neurons[i]
       const phase = i * 3.7 + time * (0.83 + 0.72 * Math.abs(Math.sin(i)))
@@ -95,10 +115,11 @@ export function networkRenderer(actor: Actor) {
       }
     }
 
+    hovered = highlight >= 0 ? highlight : inspect(hovered)
     related.clear()
     let v = 0
     for (let i = 0; i < incoming.length; i++) {
-      const { row, selected, offset } = incoming[i]
+      const { row, selected, offset, weights, scale } = incoming[i]
       if (refresh) strongest(row, selected, scratch)
       const to = i + sizes[0]
       for (const source of selected) {
@@ -112,9 +133,11 @@ export function networkRenderer(actor: Actor) {
           related.add(from)
           related.add(to)
         }
-        const target = highlighted ? 2.5 : clamp(row[source] * 0.94) * (hovered < 0 ? 1 : 0.32)
-        const strength = signals.getY(v) + (target - signals.getY(v)) * blend
-        const phase = to * 0.139
+        const power = Math.tanh(Math.abs(row[source]) / scale)
+        const target = highlighted ? 2.1 : power * (hovered < 0 ? 0.58 : 0.23)
+        const prior = refresh && power === 0 ? 0 : Math.abs(signals.getY(v))
+        const strength = (prior + (target - prior) * blend) * (weights[source] < 0 ? -1 : 1)
+        const phase = row[source] === 0 ? -1 : to * 0.139
         signals.setXYZ(v, 0, strength, phase)
         signals.setXYZ(v + 1, 1, strength, phase)
         v += 2
@@ -137,21 +160,24 @@ export function networkRenderer(actor: Actor) {
         b = positions[to]
       vertices.setXYZ(v, a.x, a.y, a.z)
       vertices.setXYZ(v + 1, b.x, b.y, b.z)
-      // Negative strength denotes a static inspection line, without a pulse.
-      signals.setXYZ(v, 0, -1, 0)
-      signals.setXYZ(v + 1, 1, -1, 0)
+      const sign = weights[best * sizes[0] + hovered] < 0 ? -1 : 1
+      signals.setXYZ(v, 0, sign * 2, -1)
+      signals.setXYZ(v + 1, 1, sign * 2, -1)
       v += 2
     }
     wires.setDrawRange(0, v)
     for (let i = 0; i < neurons.length; i++) {
       const { layer, index, radius } = neurons[i]
-      const value = Math.abs(actor.values[layer][index])
-      let target = clamp(value * view.activation)
-      if (layer === 3) target = action === index ? 2.9 : value * 0.19
-      if (i === hovered || related.has(i)) target = i === hovered ? 2.5 : 1.55
-      const power = powers.getX(i) + (target - powers.getX(i)) * blend
+      const value = actor.values[layer][index]
+      let target = value
+      if (layer === 3) target = actor.action === index ? 1.85 + value * 0.7 : value * 0.85
+      if (i === hovered || related.has(i))
+        target = (value < 0 ? -1 : 1) * (i === hovered ? 2.5 : 1.4)
+      // The selected output and its travelling signal change on the same frame.
+      const power =
+        layer === 3 && refresh ? target : powers.getX(i) + (target - powers.getX(i)) * blend
       powers.setX(i, power)
-      const s = radius * (1 + 0.12 * power)
+      const s = radius * (1 + 0.1 * Math.abs(power))
       bodies.setMatrixAt(i, matrix.makeScale(s, s, s).setPosition(positions[i]))
     }
     bodies.instanceMatrix.needsUpdate =
@@ -164,6 +190,7 @@ export function networkRenderer(actor: Actor) {
   }
   return {
     group,
+    positions,
     update,
     dispose: () => {
       if (bodies.geometry === geometry) distant.dispose()

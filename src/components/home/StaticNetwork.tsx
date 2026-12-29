@@ -20,24 +20,13 @@ export function StaticNetwork() {
         const { layer, index } = neurons[j + offsets[1]]
         const prev = points[offsets[layer - 1] + (index % (offsets[layer] - offsets[layer - 1]))]
         return (
-          <path
-            key={j}
-            d={`M${prev.x} ${prev.y}L${p.x} ${p.y}`}
-            stroke={j % 7 ? '#798fa2' : '#4de4f2'}
-            opacity={j % 7 ? 0.18 : 0.65}
-          />
+          <path key={j} d={`M${prev.x} ${prev.y}L${p.x} ${p.y}`} stroke="#829ca8" opacity=".24" />
         )
       })}
       {points.map((p, i) => (
         <g key={i} transform={`translate(${p.x} ${p.y}) scale(${i >= offsets[3] ? 2.25 : 1})`}>
           <circle r="8" fill="url(#ceramic)" />
-          <circle
-            r="2.8"
-            stroke="#4de4f2"
-            fill="#102029"
-            strokeWidth="1.5"
-            opacity={i % 7 ? 0.4 : 1}
-          />
+          <circle r="2.8" stroke="#4de4f2" fill="#102029" strokeWidth="1.5" opacity=".58" />
         </g>
       ))}
     </svg>

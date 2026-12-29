@@ -1,54 +1,54 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import i18n from '../../i18n'
-import { formatNumber } from '../../i18n/format'
 import type { createScene } from '../../visualization/createScene'
-
-function describe(layer: number, index: number, value: number) {
-  return i18n.t('Home:neuron', {
-    layer: formatNumber(layer + 1, i18n.language),
-    index: formatNumber(index + 1, i18n.language),
-    value: formatNumber(value, i18n.language, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }),
-  })
-}
+import type { Algorithm } from '../../visualization/network/models'
 
 const desktop =
-  '(min-width: 961px) and (min-height: 560px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
-
+  '(min-width: 961px) and (min-height: 620px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
+const initial = { paused: false, algorithm: 'MAPPO' as Algorithm, selected: 0, interactive: false }
 export function useExperience(ref: RefObject<HTMLDivElement | null>) {
   const scene = useRef<ReturnType<typeof createScene> | undefined>(undefined)
-  const [paused, setPaused] = useState(false)
+  const [controls, setControls] = useState(initial)
+  const [hasIPPO, setHasIPPO] = useState(false)
+  const [failed, setFailed] = useState(false)
   useEffect(() => {
     const root = ref.current
     if (!root || !window.matchMedia) return
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
     const media = matchMedia(desktop)
-    let version = 0
+    let loading: AbortController | undefined
     function stop() {
-      version++
+      loading?.abort()
       scene.current?.dispose()
       scene.current = undefined
     }
     function start() {
       stop()
-      if (!media.matches || !root || !window.WebGL2RenderingContext) return
-      const ticket = version
-      // Defer the context allocation past Strict Mode's mount/cleanup probe.
+      setFailed(false)
+      if (!media.matches || !window.WebGL2RenderingContext || !root) return
+      loading = new AbortController()
+      const { signal } = loading
+      function fail() {
+        if (!signal.aborted) {
+          stop()
+          setFailed(true)
+        }
+      }
+      // Defer canvas and network access past Strict Mode's mount/cleanup probe.
       void Promise.resolve()
         .then(async () => {
-          if (ticket !== version) return
+          if (signal.aborted) return
           const canvas = document.createElement('canvas')
           const context = canvas.getContext('webgl2', { antialias: true, alpha: false })
           if (!context) return
-          const { createScene } = await import('../../visualization/createScene')
-          if (ticket !== version) return
-          scene.current = createScene(root, context, stop, describe)
-          setPaused(false)
+          const { createScene, loadModels } = await import('../../visualization/createScene')
+          if (signal.aborted) return
+          const models = await loadModels(signal)
+          if (signal.aborted) return
+          scene.current = createScene(root, context, models, fail)
+          setHasIPPO(Boolean(models.IPPO))
+          setControls(initial)
         })
-        .catch(() => {
-          if (ticket === version) stop()
-        })
+        .catch(fail)
     }
     start()
     media.addEventListener('change', start)
@@ -57,11 +57,21 @@ export function useExperience(ref: RefObject<HTMLDivElement | null>) {
       stop()
     }
   }, [ref])
+  function change(patch: Partial<typeof controls>) {
+    scene.current?.configure(patch)
+    setControls({ ...controls, ...patch })
+  }
   return {
-    paused,
-    toggle: () => {
-      scene.current?.pause(!paused)
-      setPaused(!paused)
+    ...controls,
+    hasIPPO,
+    failed,
+    change,
+    toggle: () => change({ paused: !controls.paused }),
+    restart: () => scene.current?.restart(),
+    expand: (open: boolean) => {
+      if (!open) change({ interactive: false })
+      scene.current?.expand(open)
     },
   }
 }
+export type Experience = ReturnType<typeof useExperience>

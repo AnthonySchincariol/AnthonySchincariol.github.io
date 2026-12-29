@@ -15,6 +15,8 @@ Visitors can browse the entire portfolio while the home server is off. Node.js r
 
 The portfolio has two connections to the platform. A browser request checks public availability. A normal link takes visitors to the Hub. The Hub UI communicates with its own API over HTTPS, with WebSockets available for live events if needed. No session data passes through the portfolio.
 
+The [experimental homepage](docs/home-experiment.md) runs a trained pair of agents in the browser. Its model files are static and independent of the Hub.
+
 ### Localized page delivery
 
 Vite calls `scripts/generate-pages.ts` to render `templates/page.html` into the ignored `.generated/` directory. The generator and React share the translations in `src/i18n/resources.ts`. Restart Vite after changing the template, routes or translations to regenerate the HTML. The production build goes to `dist/`.

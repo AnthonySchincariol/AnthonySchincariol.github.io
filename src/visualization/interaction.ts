@@ -1,57 +1,81 @@
-import { Vector3, type PerspectiveCamera } from 'three'
-import { clamp, view } from './config'
-import { bounds } from './simulation/environment'
+export class Dwell {
+  candidate = -1
+  selected = -1
+  private x = 0
+  private y = 0
+  private since = 0
+  clear() {
+    this.candidate = this.selected = -1
+  }
+  update(hit: number, x: number, y: number, now: number) {
+    const movement = Math.hypot(x - this.x, y - this.y)
+    if (this.candidate >= 0 && movement <= 5) {
+      if (now - this.since >= 450) this.selected = this.candidate
+    } else if (hit !== this.selected || hit < 0) {
+      this.clear()
+      this.candidate = hit
+      this.since = now
+      this.x = x
+      this.y = y
+    } else {
+      this.x = x
+      this.y = y
+    }
+    return this.candidate
+  }
+}
 
-export function pointerController() {
-  const cursor = { x: 0, y: 0 }
-  const pan = { x: 0, y: 0 }
-  const point = new Vector3()
-  let moved = -Infinity
-  let card = false,
-    overText = false
+export function pointerController(signal: AbortSignal, schedule: () => void) {
+  const cursor = { x: 0, y: 0 },
+    pan = { x: 0, y: 0 },
+    dwell = new Dwell()
+  let moved = -Infinity,
+    active = false
   function leave() {
+    active = false
     moved = -Infinity
+    dwell.clear()
+    schedule()
   }
   function move(e: PointerEvent) {
-    const el = e.target
-    if (!(el instanceof Element) || el.closest('header,button,select,a,footer')) return leave()
-    card = !!el.closest('article')
-    overText = !!el.closest('h1,p,.reading>div')
+    if (
+      !(e.target instanceof Element) ||
+      e.target.closest('header,footer,button,a,select,h1,.copy,dialog,.board,[data-route]')
+    )
+      return leave()
+    active = true
     moved = performance.now()
-    cursor.x = (e.clientX / innerWidth) * 2 - 1
-    cursor.y = 1 - (e.clientY / innerHeight) * 2
+    cursor.x = (2 * e.clientX) / innerWidth - 1
+    cursor.y = 1 - (2 * e.clientY) / innerHeight
+    schedule()
   }
-  window.addEventListener('pointermove', move, { passive: true })
-  document.addEventListener('pointerleave', leave)
-  window.addEventListener('blur', leave)
+  window.addEventListener('pointermove', move, { passive: true, signal })
+  document.addEventListener('pointerleave', leave, { signal })
+  window.addEventListener('blur', leave, { signal })
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape') leave()
+    },
+    { signal },
+  )
   return {
     pan,
-    read(dt: number) {
-      const live = performance.now() - moved < 2800
-      const blend = 1 - Math.exp(-dt * 3)
-      pan.x += ((live ? cursor.x : 0) - pan.x) * blend
-      pan.y += ((live ? cursor.y : 0) - pan.y) * blend
-      return live ? cursor : undefined
+    dwell,
+    leave,
+    read(dt: number, now: number) {
+      // Freeze the camera as soon as a candidate is under the pointer. Only
+      // actual cursor travel can dismiss it, independent of mesh drift.
+      if (dwell.candidate < 0) {
+        const live = now - moved < 2800
+        const blend = 1 - Math.exp(-dt * 3)
+        pan.x += ((live ? cursor.x : 0) - pan.x) * blend
+        pan.y += ((live ? cursor.y : 0) - pan.y) * blend
+      }
+      return active ? cursor : undefined
     },
-    get overText() {
-      return overText
-    },
-    get card() {
-      return card
-    },
-    target(camera: PerspectiveCamera, progress: number) {
-      if (progress > 0.86) {
-        point.set(cursor.x, cursor.y, 0).unproject(camera).sub(camera.position)
-        point.multiplyScalar((view.arenaDepth - camera.position.z) / point.z).add(camera.position)
-        point.x = clamp(point.x, -bounds.x, bounds.x)
-        point.y = clamp(point.y, -bounds.y, bounds.y)
-      } else point.set(cursor.x * bounds.x, cursor.y * bounds.y, 0)
-      return point
-    },
-    dispose() {
-      window.removeEventListener('pointermove', move)
-      document.removeEventListener('pointerleave', leave)
-      window.removeEventListener('blur', leave)
+    inspect(hit: number, now: number) {
+      return dwell.update(hit, (cursor.x * innerWidth) / 2, (cursor.y * innerHeight) / 2, now)
     },
   }
 }

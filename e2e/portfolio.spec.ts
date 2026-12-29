@@ -36,7 +36,17 @@ for (const name of pages) {
         true,
       )
     }
-    expect(requests).toEqual([])
+    // Only trained actor assets may use fetch. No Hub requests or websockets.
+    const base = new URL('./', page.url()).href
+    for (const request of requests) {
+      expect(name).toBe('Home')
+      expect(info.project.name).toBe('desktop')
+      expect(
+        ['mappo.json', 'mappo.bin', 'ippo.json', 'ippo.bin'].map(
+          (file) => base + 'models/enemy-movement/' + file,
+        ),
+      ).toContain(request)
+    }
   })
 }
 test('keyboard navigation and history', async ({ page }, info) => {

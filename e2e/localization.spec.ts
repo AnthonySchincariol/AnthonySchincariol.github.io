@@ -19,7 +19,8 @@ test('uses Canadian French and remembers explicit choices across navigation and 
   await page.getByRole('combobox', { name: 'Changer de langue' }).selectOption('en-CA')
   await expect(page).toHaveURL('./')
   await expect(html).toHaveAttribute('lang', 'en-CA')
-  await page.getByRole('link', { name: 'View projects' }).click()
+  if (mobile) await page.getByRole('button', { name: 'Menu' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: 'Projects' }).click()
   await page.reload()
   await expect(page.getByRole('heading')).toHaveText('Projects.')
   await page.getByRole('combobox', { name: 'Change language' }).press('f')
@@ -117,7 +118,7 @@ test.describe('localized history and persistence', () => {
       'href',
       new URL('fr/a-propos/', baseURL).pathname,
     )
-    await page.getByRole('link', { name: 'Voir les projets' }).click()
+    await page.getByRole('link', { name: 'Tous les projets' }).click()
     await expect(page).toHaveURL('fr/projets/')
     await page.locator('footer a').click()
     await expect(page).toHaveURL('fr/contact/')

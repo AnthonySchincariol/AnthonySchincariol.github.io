@@ -264,3 +264,18 @@ footer a {
     min-height: 72px;
   }
 }
+
+.preview-list {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0;
+  color: var(--accent);
+}
+.preview-list a {
+  display: inline-block;
+  padding-block: 9px;
+}
+.preview-list a:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}

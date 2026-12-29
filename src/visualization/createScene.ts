@@ -5,118 +5,161 @@ import {
   Mesh,
   PerspectiveCamera,
   Scene,
+  Vector3,
   WebGLRenderer,
 } from 'three'
-import { neurons } from './network/layout'
-import { cameraAt, progress } from './camera'
-import { smooth, view } from './config'
+import { offsets } from './network/layout'
+import { cameraAt, inspectionCamera, progress } from './camera'
+import { clamp, smooth, view } from './config'
 import { pointerController } from './interaction'
-import { demonstrationPolicy } from './network/demonstrationPolicy'
 import { networkRenderer } from './network/networkRenderer'
-import { Environment } from './simulation/environment'
-import { simulationRenderer } from './simulation/simulationRenderer'
+import { Playback } from './simulation/playback'
+import { simulationRenderer, contactPaths } from './simulation/simulationRenderer'
+import { readout } from './readout'
+import type { Algorithm, Models } from './network/models'
+export { loadModels } from './network/models'
 
 export function createScene(
   root: HTMLElement,
   context: WebGL2RenderingContext,
+  models: Models,
   fail: () => void,
-  describe: (layer: number, index: number, value: number) => string,
 ) {
   const canvas = context.canvas as HTMLCanvasElement
   const renderer = new WebGLRenderer({ canvas, context, antialias: true, alpha: false })
   const scene = new Scene()
   scene.background = new Color(view.background)
-  const camera = new PerspectiveCamera(40, 1, 0.065, 150)
-  const world = new Environment(demonstrationPolicy())
+  const camera = new PerspectiveCamera(40, 1, 0.065, 160)
+  const world = new Playback(models)
   const network = networkRenderer(world.actor)
-  const arena = simulationRenderer(world)
-  scene.add(network.group, arena.group)
-  const pointer = pointerController()
-  const agentLabel = root.querySelector<HTMLElement>('.agent-label')!
-  const tooltip = root.querySelector<HTMLElement>('.neuron-info')!
-  let annotated = -1,
-    lastValue = 0
+  scene.add(network.group)
+  const events = new AbortController()
+  const { signal } = events
+  const main = root.querySelector<HTMLElement>('.scene')!
+  const modal = root.querySelector('dialog')!
+  const expanded = modal.querySelector<HTMLElement>('.inspect-network')!
+  const board = modal.querySelector<HTMLElement>('.board')!
+  const inline = simulationRenderer(root.querySelector<HTMLElement>('.inline-demo')!)
+  const inspectBoard = simulationRenderer(modal)
+  const display = readout(root.querySelector<HTMLElement>('.network-key')!, world)
+  const contact = contactPaths(root)
+  const pins = [offsets[3], 38, offsets[3] + 6, 108]
+  const stages = Array.from(root.querySelectorAll<HTMLElement>('.stage'), (node) => ({
+    node,
+    start: Number(node.dataset.start),
+    end: Number(node.dataset.end),
+  }))
+  const pointer = pointerController(signal, schedule)
   let frame = 0,
     last = 0,
     paused = false,
+    interactive = false,
+    time = 0,
+    y = 0,
+    route = -1,
     stopped = false
-  let scroll = 0,
-    dim = 0
-  const style = root.style
-  function draw(timestamp: number) {
+  const projected = new Vector3()
+  function project(id: number) {
+    const rect = canvas.getBoundingClientRect()
+    projected.copy(network.positions[id]).project(camera)
+    return {
+      x: rect.left + ((1 + projected.x) * rect.width) / 2,
+      y: rect.top + ((1 - projected.y) * rect.height) / 2,
+    }
+  }
+
+  function draw(now: number) {
     frame = 0
     if (stopped || document.hidden) return
-    const dt = last && !paused ? Math.max(0, Math.min(0.1, (timestamp - last) / 1000)) : 0
-    last = timestamp
-    const cursor = paused ? undefined : pointer.read(dt)
-    cameraAt(camera, scroll, pointer.pan.x, pointer.pan.y, innerHeight)
-    world.update(
-      dt * view.speed * (1 - 0.78 * dim),
-      cursor ? pointer.target(camera, scroll) : undefined,
-      pointer.card && !!cursor,
-    )
-    network.group.visible = scroll < 0.93
-    arena.group.visible = scroll > 0.68
-    const hovered = network.group.visible
-      ? network.update(camera, world.time, dt, world.action, pointer.overText ? undefined : cursor)
-      : -1
-    if (hovered !== annotated) tooltip.hidden = hovered < 0
-    if (hovered >= 0 && cursor) {
-      if (hovered !== annotated || timestamp - lastValue > 140) {
-        const { layer, index } = neurons[hovered]
-        tooltip.textContent = describe(layer, index, world.actor.values[layer][index])
-        lastValue = timestamp
-      }
-      tooltip.style.left = (1 + cursor.x) * 50 + '%'
-      const top = (1 - cursor.y) * 0.5
-      // Place the readout above or below the central headline.
-      const anchor = scroll < 0.1 && top > 0.36 && top < 0.68 ? (top < 0.5 ? 0.36 : 0.72) : top
-      tooltip.style.top = Math.max(138, anchor * innerHeight) + 'px'
-      tooltip.classList.toggle('left', cursor.x > 0.28)
+    const dt = last && !paused ? Math.min(0.1, Math.max(0, (now - last) / 1000)) : 0
+    last = now
+    const inspecting = modal.open
+    const demo = y > view.demoStart - 0.27 && y < view.demoEnd + 0.21
+    const ending = y > view.contact - 0.3
+    const cursor = pointer.read(dt, now)
+    if (inspecting) inspectionCamera(camera)
+    else {
+      const brightness = cameraAt(
+        camera,
+        progress(scrollY, innerHeight),
+        pointer.pan.x,
+        pointer.pan.y,
+        innerHeight,
+      )
+      main.style.opacity = String(brightness)
     }
-    annotated = hovered
-    if (arena.group.visible) {
-      const agent = arena.update(camera)
-      agentLabel.style.left = (agent.x + 1) * 50 + '%'
-      agentLabel.style.top = (1 - agent.y) * 50 + '%'
-      agentLabel.classList.toggle('left', agent.x > 0.5)
+    // Keep the last real decision during withdrawal. No hidden episodes.
+    if (inspecting || y < view.demoEnd + 0.21) world.update(dt)
+    time +=
+      dt *
+      (inspecting
+        ? 1
+        : y > view.demoEnd
+          ? 0.24
+          : y >= view.aboutStart && y <= view.aboutEnd
+            ? 0.48
+            : 1)
+    network.update(
+      camera,
+      time,
+      dt,
+      world.actor,
+      ending && route >= 0 ? pins[route] : -1,
+      (hit) => pointer.inspect(hit, now),
+      !inspecting && y < view.demoEnd ? cursor : undefined,
+    )
+    if (inspecting || demo) {
+      const output = project(offsets[3] + world.actor.action)
+      if (inspecting) inspectBoard(world, output)
+      else inline(world, output)
+    }
+    if (!inspecting) {
+      if (ending) contact(project, pins, route, time * 3)
+      display(y, pointer.dwell.selected)
     }
     renderer.render(scene, camera)
-    if (!paused) schedule()
+    if (!paused || (pointer.dwell.candidate >= 0 && pointer.dwell.selected < 0)) schedule()
   }
   function schedule() {
     if (!frame && !document.hidden && !stopped) frame = requestAnimationFrame(draw)
   }
-
   function onScroll() {
-    const y = window.scrollY / innerHeight
-    scroll = progress(window.scrollY, innerHeight)
-    const hero = 1 - smooth(0.03, 0.4, y)
-    const about =
-      smooth(view.aboutStart - 0.24, view.aboutStart, y) *
-      (1 - smooth(view.aboutEnd, view.aboutEnd + 0.24, y))
-    const reveal = smooth(0.87, 0.97, scroll)
-    const work = smooth(view.travel + 0.06, view.travel + 0.85, y)
-    dim = smooth(root.offsetHeight / innerHeight - 1.65, root.offsetHeight / innerHeight - 0.75, y)
-    root.toggleAttribute('data-past-hero', hero < 0.15)
-    root.toggleAttribute('data-outside-about', about < 0.15)
-    style.setProperty('--hero', String(hero))
-    style.setProperty('--lift', Math.min(window.scrollY * 0.65, innerHeight * 0.27) + 'px')
-    style.setProperty('--about', String(about))
-    style.setProperty('--network', String(1 - smooth(0.79, 0.9, scroll)))
-    style.setProperty(
-      '--arena',
-      String(reveal * (1 - smooth(view.travel + 0.08, view.travel + 0.31, y))),
-    )
-    style.setProperty('--shade', String(0.48 * work + 0.45 * dim))
+    pointer.leave()
+    y = scrollY / innerHeight
+    const hero = 1 - smooth(0.02, 0.42, y)
+    root.style.setProperty('--hero', String(hero))
+    root.style.setProperty('--bottom', Math.max(0, (y - view.travel) * innerHeight + 14) + 'px')
+    root.style.setProperty('--indicator', String(1 - smooth(0, 0.13, y)))
+    root.style.setProperty('--lift', Math.min(scrollY * 0.64, innerHeight * 0.28) + 'px')
+    root.toggleAttribute('data-past-hero', hero < 0.2)
+    for (const { node, start, end } of stages) {
+      const fade = node.id === 'contact' ? 0.32 : node.id === 'about' ? 0.16 : 0.24
+      const reveal =
+        smooth(start - fade, start, y) *
+        (node.id === 'contact' ? 1 : 1 - smooth(end, end + 0.21, y))
+      node.style.setProperty('--reveal', String(reveal))
+      if (node.id === 'simulation')
+        node.style.setProperty(
+          '--align',
+          0.8 * innerHeight * clamp(y - clamp(y, start, end), -fade, 0.21) + 'px',
+        )
+      node.toggleAttribute('data-active', reveal > 0.55)
+    }
     schedule()
   }
+  // Keep the same reading position when the desktop window changes height.
+  let viewportHeight = innerHeight
   function resize() {
-    const w = innerWidth,
-      h = innerHeight
-    camera.aspect = w / h
+    if (viewportHeight !== innerHeight) {
+      viewportHeight = innerHeight
+      window.scrollTo(0, y * innerHeight)
+    }
+    const slot = modal.open ? expanded : main
+    const width = slot.clientWidth,
+      height = slot.clientHeight
+    camera.aspect = width / height
     renderer.setPixelRatio(Math.min(devicePixelRatio, view.pixelRatio))
-    renderer.setSize(w, h, false)
+    renderer.setSize(width, height, false)
     onScroll()
   }
   function visibility() {
@@ -124,22 +167,28 @@ export function createScene(
     frame = last = 0
     schedule()
   }
-  // Chrome can restore the shorter static layout before the scene chunk
-  // arrives. Keep the position on this history entry, in viewport units.
   function remember() {
     const state = history.state as Record<string, unknown> | null
     history.replaceState({ ...state, homeProgress: scrollY / innerHeight }, '')
   }
-  const events = new AbortController()
-  const { signal } = events
+  function expand(open: boolean) {
+    if (open) {
+      modal.showModal()
+      expanded.append(canvas)
+      modal.querySelector<HTMLButtonElement>('.close')!.focus({ preventScroll: true })
+    } else {
+      main.append(canvas)
+      modal.close()
+    }
+    resize()
+    visibility()
+  }
   function dispose() {
     stopped = true
     cancelAnimationFrame(frame)
     events.abort()
-    pointer.dispose()
-    arena.dispose()
+    if (modal.open) modal.close()
     network.dispose()
-    tooltip.hidden = true
     const resources = new Set<{ dispose: () => void }>()
     scene.traverse((object) => {
       if (object instanceof InstancedMesh) resources.add(object)
@@ -154,48 +203,87 @@ export function createScene(
     resources.forEach((resource) => resource.dispose())
     renderer.dispose()
     canvas.remove()
-    const y = scrollY / innerHeight
-    const work = root.querySelector<HTMLElement>('.featured')!
-    const workTop = work.getBoundingClientRect().top
     delete root.dataset.live
     delete root.dataset.pastHero
-    delete root.dataset.outsideAbout
-    for (const variable of ['--hero', '--lift', '--about', '--network', '--arena', '--shade'])
-      style.removeProperty(variable)
-    if (workTop < innerHeight) window.scrollBy(0, work.getBoundingClientRect().top - workTop)
-    else if (y > 1.2) root.querySelector('#about')?.scrollIntoView()
+    for (const key of ['--hero', '--lift', '--indicator']) root.style.removeProperty(key)
+    const current = stages.find((s) => s.node.hasAttribute('data-active'))
+    if (current && root.isConnected) current.node.scrollIntoView()
   }
   try {
-    root.querySelector('.scene')!.append(canvas)
-    const work = root.querySelector<HTMLElement>('.featured')!
-    const workTop = work.getBoundingClientRect().top
-    const y = scrollY / innerHeight
+    main.append(canvas)
+    const visible = stages.find((s) => {
+      const rect = s.node.getBoundingClientRect()
+      return rect.top <= innerHeight * 0.5 && rect.bottom > innerHeight * 0.5
+    })
     root.dataset.live = ''
     const state = history.state as { homeProgress?: number } | null
     if (typeof state?.homeProgress === 'number') {
       window.scrollTo(0, state.homeProgress * innerHeight)
       history.replaceState({ ...state, homeProgress: undefined }, '')
-    } else if (workTop < innerHeight * 0.35)
-      window.scrollBy(0, work.getBoundingClientRect().top - workTop)
-    else if (y > 0.6 || location.hash === '#about') root.querySelector('#about')?.scrollIntoView()
+    } else (stages.find((s) => '#' + s.node.id === location.hash) ?? visible)?.node.scrollIntoView()
     window.addEventListener('pagehide', remember, { signal })
     window.addEventListener('scroll', onScroll, { passive: true, signal })
     window.addEventListener('resize', resize, { signal })
     document.addEventListener('visibilitychange', visibility, { signal })
     canvas.addEventListener('webglcontextlost', fail, { signal })
+    board.addEventListener(
+      'pointermove',
+      (e) => {
+        if (!interactive) return
+        const r = board.getBoundingClientRect()
+        world.target = {
+          x: Math.floor(((e.clientX - r.left) * 12) / r.width),
+          y: Math.floor(((e.clientY - r.top) * 12) / r.height),
+        }
+      },
+      { signal },
+    )
+    root.querySelectorAll<HTMLElement>('[data-route]').forEach((el, i) => {
+      for (const name of ['pointerenter', 'focus'])
+        el.addEventListener(
+          name,
+          () => {
+            route = i
+            schedule()
+          },
+          { signal },
+        )
+      for (const name of ['pointerleave', 'blur'])
+        el.addEventListener(
+          name,
+          () => {
+            route = -1
+            schedule()
+          },
+          { signal },
+        )
+    })
     resize()
-    world.update(1 / 60)
-    last = performance.now() - 100
-    cancelAnimationFrame(frame)
-    draw(performance.now())
+    visibility()
   } catch (error) {
     dispose()
     throw error
   }
   return {
     dispose,
-    pause(next: boolean) {
-      paused = next
+    expand,
+    restart() {
+      world.restart()
+      schedule()
+    },
+    configure(next: {
+      paused?: boolean
+      selected?: number
+      algorithm?: Algorithm
+      interactive?: boolean
+    }) {
+      if (next.paused !== undefined) paused = next.paused
+      if (next.selected !== undefined) world.selected = next.selected
+      if (next.algorithm && next.algorithm !== world.algorithm) world.restart(next.algorithm)
+      if (next.interactive !== undefined) {
+        interactive = next.interactive
+        if (!interactive) world.target = undefined
+      }
       visibility()
     },
   }

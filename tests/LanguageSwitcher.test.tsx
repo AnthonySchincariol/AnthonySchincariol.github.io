@@ -69,7 +69,12 @@ it.each(pages)('renders localized %s links and switches to the equivalent URL', 
     expect(screen.getByText(page.body)).toBeInTheDocument()
     expect(
       screen.getByRole('link', {
-        name: current === 'Home' || current === 'About' ? common.viewProjects : common.backHome,
+        name:
+          current === 'Home'
+            ? translations.Home.projects
+            : current === 'About'
+              ? common.viewProjects
+              : common.backHome,
       }),
     ).toBeInTheDocument()
     if (current === 'Home')

@@ -2,3 +2,6 @@ package-lock.json
 .venv/
 AGENTS.md
 docs/
+
+# Generated compact actor metadata (scripts/export_actors.py)
+public/models/enemy-movement/*.json

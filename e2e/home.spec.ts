@@ -44,7 +44,7 @@ test('localized portfolio sections, launcher outside menu and real destinations'
         new URL(path, baseURL).pathname,
       )
     }
-    for (const project of [t.review, t.multi, t.transfer]) {
+    for (const project of [t.review, t.transfer, t.engine]) {
       const article = page.getByRole('article').filter({ hasText: project.title })
       await expect(article).toContainText(project.summary)
       await expect(article.getByRole('listitem')).toHaveText(project.tech.split(' · '))
@@ -61,7 +61,7 @@ test('reduced motion and narrow viewports keep the complete static page without 
 }) => {
   const scripts: string[] = []
   page.on('request', (r) => {
-    if (r.resourceType() === 'script') scripts.push(r.url())
+    if (r.resourceType() === 'script' || r.url().includes('/models/')) scripts.push(r.url())
   })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('./')
@@ -72,7 +72,7 @@ test('reduced motion and narrow viewports keep the complete static page without 
   await staticHome(page)
   await page.goto('about/')
   await expect(page.locator('.studio')).toBeVisible()
-  expect(scripts.some((url) => url.includes('createScene'))).toBe(false)
+  expect(scripts.some((url) => url.includes('createScene') || url.includes('/models/'))).toBe(false)
 })
 
 test('touch input keeps the static page even at desktop width', async ({ browser, baseURL }) => {
@@ -105,9 +105,9 @@ test('WebGL failure keeps navigation, all sections and language switching', asyn
 
 test('keyboard access reaches the reading position and About page', async ({ page }) => {
   await page.goto('./')
-  await page.getByRole('link', { name: 'View projects' }).focus()
-  await page.keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: 'Scroll to explore' })).toBeFocused()
+  await expect(page.getByRole('link', { name: 'View projects' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Explore my background' }).focus()
+  await expect(page.getByRole('link', { name: 'Explore my background' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.locator('.reading')).toBeInViewport()
   await page.keyboard.press('Tab')
@@ -135,19 +135,31 @@ test('desktop scroll reverses while paused and a live motion change tears down W
   await expect(resume).toBeVisible()
   const scroll = async (y: number) => page.evaluate((v) => scrollTo(0, v * innerHeight), y)
   await scroll(2)
-  await expect(page.locator('.reading > div')).toHaveCSS('opacity', '1')
+  await expect(page.locator('#about')).toHaveCSS('opacity', '1')
   await expect(page.locator('.headline')).toHaveCSS('opacity', '0')
+  await scroll(3.3)
+  await expect(page.locator('#simulation')).toHaveCSS('opacity', '1')
   await scroll(view.travel)
-  await expect(page.locator('.arena-guide')).toHaveCSS('opacity', '1')
+  await expect(page.locator('#contact')).toHaveCSS('opacity', '1')
+  await expect(page.locator('.network-key')).toBeHidden()
   await scroll(0)
   await expect(page.locator('.headline')).toHaveCSS('opacity', '1')
   await resume.click()
-  // At the input opening the upper-left sphere fills a broad area.
-  await scroll(0.99)
-  await page.mouse.move(408, 274)
-  await expect(page.locator('.neuron-info')).toHaveText(/Layer 1 · Neuron \d+ · Activation/)
+  await expect(page.locator('.neuron-info')).toHaveCount(0)
+  const key = page.locator('.network-key')
+  await page.mouse.move(120, 360)
+  await page.waitForTimeout(200)
+  await expect(key).not.toHaveAttribute('data-inspecting')
+  await expect(key).toHaveAttribute('data-inspecting')
+  await expect(key).toContainText('Boundary or wall')
+  await page.waitForTimeout(3000)
+  await expect(key).toHaveAttribute('data-inspecting')
+  await page.keyboard.press('Escape')
+  await expect(key).not.toHaveAttribute('data-inspecting')
+  await page.mouse.move(120, 360)
+  await expect(key).toHaveAttribute('data-inspecting')
   await page.mouse.move(85, 45)
-  await expect(page.locator('.neuron-info')).toBeHidden()
+  await expect(key).not.toHaveAttribute('data-inspecting')
   await scroll(2)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(live).toHaveCount(0)
@@ -195,7 +207,7 @@ test('Back from About returns to a fully legible reading position', async ({ pag
     await expect(page.locator('canvas')).toBeVisible()
     await page.evaluate(() => scrollTo(0, 2.08 * innerHeight))
   } else await page.locator('.explore').click()
-  const about = page.locator('.reading > div')
+  const about = page.locator('#about')
   await expect(about).toHaveCSS('opacity', '1')
   await about.getByRole('link').click()
   await expect(page).toHaveURL('about/')
@@ -203,4 +215,152 @@ test('Back from About returns to a fully legible reading position', async ({ pag
   if (info.project.name === 'desktop') await expect(page.locator('canvas')).toBeVisible()
   await expect(about).toHaveCSS('opacity', '1')
   await expect(about.locator('h2')).toBeInViewport()
+})
+
+test.describe('interactive desktop', () => {
+  test.skip(({ viewport }) => !!viewport && viewport.width < 961, 'Desktop enhancement only')
+  test('failed actor pair returns to the full portfolio without a synthetic policy', async ({
+    page,
+  }) => {
+    await page.route('**/models/**/mappo.bin', (route) => route.fulfill({ body: 'truncated' }))
+    await page.goto('./')
+    await expect(page.getByRole('status')).toContainText('interactive model')
+    await staticHome(page)
+    await expect(page.locator('.demo-shell')).toContainText('IPPO')
+    await expect(page.getByRole('button', { name: 'Inspect simulation' })).toBeHidden()
+  })
+
+  test('preserves MAPPO when the optional IPPO pair is unavailable', async ({ page }) => {
+    await page.route('**/models/**/ippo.bin', (route) => route.abort())
+    await page.goto('./#simulation')
+    await expect(page.locator('canvas')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'IPPO · Unavailable' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'MAPPO' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(page.locator('#simulation')).toHaveCSS('opacity', '1')
+    await expect(page.locator('#simulation [data-step]')).toContainText('Step')
+  })
+
+  test('uses one shared simulation, restores focus and scroll and pauses both views', async ({
+    page,
+    baseURL,
+  }) => {
+    const loads: string[] = []
+    page.on('response', (r) => {
+      if (r.url().includes('/models/')) loads.push(r.url())
+    })
+    await page.goto('./')
+    await expect(page.locator('.home[data-live]')).toBeAttached()
+    expect(loads.sort()).toEqual(
+      ['ippo.bin', 'ippo.json', 'mappo.bin', 'mappo.json'].map(
+        (file) => baseURL + 'models/enemy-movement/' + file,
+      ),
+    )
+    await page.evaluate(() => scrollTo(0, 3.3 * innerHeight))
+    await page.locator('.motion').click()
+    const open = page.getByRole('button', { name: 'Inspect simulation' })
+    const before = await page.evaluate(() => scrollY)
+    const step = await page.locator('#simulation [data-step]').innerText()
+    await open.focus()
+    await page.keyboard.press('Enter')
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Close inspection' })).toBeFocused()
+    await expect(dialog.locator('canvas')).toHaveCount(1)
+    await expect(page.locator('canvas')).toHaveCount(1)
+    await expect(dialog.locator('[data-step]')).toHaveText(step)
+    await expect(dialog.locator('[data-action]')).toHaveCount(7)
+    await expect(dialog.locator('[data-action].selected')).toHaveCount(1)
+    const odds = await dialog.locator('[data-action] b').allTextContents()
+    expect(odds.reduce((sum, p) => sum + parseFloat(p), 0)).toBeCloseTo(100, 0)
+    await dialog.getByRole('button', { name: 'Agent 2' }).click()
+    await expect(dialog.locator('[data-result]')).toContainText('Agent 2')
+    await dialog.getByRole('button', { name: 'IPPO' }).click()
+    await expect(dialog.locator('[data-step]')).toHaveText('Step 0 / 250')
+    await expect(dialog.locator('[data-action] b')).not.toHaveText(odds)
+    const pieces = dialog.locator('.piece')
+    const positions = () =>
+      pieces.evaluateAll((nodes) => nodes.map((el) => el.getAttribute('transform')))
+    const initial = await positions()
+    await page.waitForTimeout(850)
+    expect(await positions()).toEqual(initial)
+    await dialog.getByRole('checkbox').check()
+    await dialog.locator('.board').hover({ position: { x: 5, y: 5 } })
+    await expect(dialog).toContainText('Interactive mode')
+    await dialog.getByRole('button', { name: 'Resume motion' }).click()
+    await expect(dialog.locator('[data-step]')).not.toHaveText('Step 0 / 250')
+    await dialog.getByRole('button', { name: 'Pause motion' }).click()
+    await dialog.getByRole('button', { name: 'Restart scenario' }).click()
+    await expect.poll(positions).toEqual(initial)
+    await page.keyboard.press('Escape')
+    await expect(dialog).not.toBeVisible()
+    await expect(open).toBeFocused()
+    expect(await page.evaluate(() => scrollY)).toBe(before)
+    await expect(page.locator('#simulation [aria-pressed=true]')).toHaveText('IPPO')
+    await expect(page.locator('.network-key')).toContainText('IPPO · Agent 2')
+    await expect(page.locator('.motion')).toHaveAccessibleName('Resume motion')
+    await open.click()
+    await expect(dialog.getByRole('checkbox')).not.toBeChecked()
+    await dialog.getByRole('button', { name: 'Close inspection' }).click()
+    expect(loads).toHaveLength(4)
+  })
+
+  test('project shortcuts, illustrative controls and unavailable contact paths work by keyboard', async ({
+    page,
+  }) => {
+    await page.goto('./')
+    await expect(page.locator('canvas')).toBeVisible()
+    await page.evaluate(() => scrollTo(0, 4.6 * innerHeight))
+    await expect(page.locator('#review .progress')).toBeInViewport()
+    await expect(page.locator('.network-key')).toBeHidden()
+    const patch = page.getByRole('button', { name: 'Show the proposed fix' })
+    await patch.click()
+    await expect(patch).toHaveAttribute('aria-pressed', 'true')
+    await page.locator('#review .progress a[href="#transfer"]').press('Enter')
+    await expect(page.locator('#transfer')).toHaveCSS('opacity', '1')
+    await page.getByRole('slider').press('End')
+    await expect(page.getByRole('slider')).toHaveValue('1')
+    await page.locator('#transfer a[href="#engine"]').press('Enter')
+    await expect(page.locator('#engine')).toHaveCSS('opacity', '1')
+    const collision = page.getByRole('button', { name: 'Show collision geometry' })
+    await collision.press('Space')
+    await expect(collision).toHaveAttribute('aria-pressed', 'false')
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+    await expect(page.locator('#contact h2')).toBeInViewport()
+    await expect(page.locator('[data-route][aria-disabled=true]')).toHaveCount(4)
+    await page.locator('[data-route]').nth(2).focus()
+    await expect(page.locator('#contact .pathways g').nth(2)).toHaveClass('lit')
+    await expect(page.locator('.network-key')).toBeHidden()
+    await expect(page.locator('footer a')).toBeInViewport()
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await expect(page.locator('#contact')).toHaveCSS('opacity', '1')
+    await expect(page.locator('[data-route]').nth(2)).toBeInViewport()
+    await expect
+      .poll(() =>
+        page
+          .locator('#contact .pathways path')
+          .first()
+          .evaluate((n) => (n as SVGPathElement).getPointAtLength(0).x),
+      )
+      .toBeCloseTo(1920 * 0.2 + 14, 0)
+  })
+})
+
+test('the dedicated gallery returns to a localized preview under either deployment base', async ({
+  page,
+  baseURL,
+}, info) => {
+  await page.goto('es/proyectos/')
+  const link = page.getByRole('link', { name: resources['es-ES'].Home.transfer.title })
+  await expect(link).toHaveAttribute(
+    'href',
+    new URL('es/#transfer', baseURL).pathname + '#transfer',
+  )
+  await link.click()
+  if (info.project.name === 'desktop') await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.locator('#transfer')).toHaveCSS('opacity', '1')
+  await expect(page.locator('#transfer h2')).toBeInViewport()
+  await expect(page.getByRole('slider')).toBeInViewport()
 })
