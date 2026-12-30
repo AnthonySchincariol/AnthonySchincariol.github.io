@@ -98,14 +98,14 @@ export function simulationRenderer(panel: HTMLElement) {
   const odds = Array.from(panel.querySelectorAll<HTMLElement>('[data-action]'))
   const svg = panel.querySelector<SVGSVGElement>('.pathways')!
   const signal = pathway(svg.querySelector('g')!)
-  const label = panel.querySelector<HTMLElement>('[data-step]')!
-  const result = panel.querySelector<HTMLElement>('[data-result]')!
+  const label = panel.querySelector<HTMLElement>('[data-step]')
+  const result = panel.querySelector<HTMLElement>('[data-result]')
   let last = '',
     lastState: Playback['state'] | undefined
   return (world: Playback, output: Point) => {
     const { state, actor, selected } = world
     const key = world.algorithm + selected
-    if (state !== lastState || key !== last) {
+    if (label && result && (state !== lastState || key !== last)) {
       lastState = state
       last = key
       label.textContent = t('step', { value: state.steps })

@@ -11,16 +11,16 @@ export const view = {
   pixelRatio: 1.6,
   // Stable reading spans in viewport heights, also used for native anchors.
   aboutStart: 1.3,
-  aboutEnd: 2.1,
-  demoStart: 2.9,
-  demoEnd: 3.72,
+  aboutEnd: 1.78,
+  demoStart: 2.33,
+  demoEnd: 3.08,
   projects: [
-    [4.28, 5.06],
-    [5.48, 6.26],
-    [6.68, 7.46],
+    [3.64, 4.29],
+    [4.67, 5.32],
+    [5.7, 6.35],
   ],
-  contact: 8.15,
-  travel: 8.55,
+  contact: 7.04,
+  travel: 7.44,
 }
 export function clamp(value: number, low = 0, high = 1) {
   return Math.min(high, Math.max(low, value))

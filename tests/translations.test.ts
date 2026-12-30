@@ -64,6 +64,8 @@ function checkKeys(english: Messages, translated: Messages, locale: Language = '
           'Projects.label',
           'Home.contact',
           'Home.agent',
+          'Home.introduction',
+          'Home.simulation',
         ].includes(id)
       ) {
         expect(b, id).not.toBe(a)

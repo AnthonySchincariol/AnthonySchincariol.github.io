@@ -9,7 +9,7 @@ import {
   WebGLRenderer,
 } from 'three'
 import { offsets } from './network/layout'
-import { cameraAt, inspectionCamera, progress } from './camera'
+import { cameraAt, inspectionCamera, navigationPath, progress } from './camera'
 import { clamp, smooth, view } from './config'
 import { pointerController } from './interaction'
 import { networkRenderer } from './network/networkRenderer'
@@ -41,15 +41,19 @@ export function createScene(
   const board = modal.querySelector<HTMLElement>('.board')!
   const inline = simulationRenderer(root.querySelector<HTMLElement>('.inline-demo')!)
   const inspectBoard = simulationRenderer(modal)
-  const display = readout(root.querySelector<HTMLElement>('.network-key')!, world)
+  const networkKey = root.querySelector<HTMLElement>('.network-key')!
+  const display = readout(networkKey, world)
   const contact = contactPaths(root)
   const pins = [offsets[3], 38, offsets[3] + 6, 108]
   const stages = Array.from(root.querySelectorAll<HTMLElement>('.stage'), (node) => ({
     node,
     start: Number(node.dataset.start),
     end: Number(node.dataset.end),
+    initial: 0,
   }))
   const pointer = pointerController(signal, schedule)
+  let advance: ((now: number) => void) | undefined
+  let labelY = 0
   let frame = 0,
     last = 0,
     paused = false,
@@ -73,19 +77,15 @@ export function createScene(
     if (stopped || document.hidden) return
     const dt = last && !paused ? Math.min(0.1, Math.max(0, (now - last) / 1000)) : 0
     last = now
+    const navigating = !!advance
+    advance?.(now)
     const inspecting = modal.open
     const demo = y > view.demoStart - 0.27 && y < view.demoEnd + 0.21
     const ending = y > view.contact - 0.3
-    const cursor = pointer.read(dt, now)
     if (inspecting) inspectionCamera(camera)
     else {
-      const brightness = cameraAt(
-        camera,
-        progress(scrollY, innerHeight),
-        pointer.pan.x,
-        pointer.pan.y,
-        innerHeight,
-      )
+      const pan = pointer.follow(navigating ? 0 : dt)
+      const brightness = cameraAt(camera, progress(scrollY, innerHeight), pan.x, pan.y, innerHeight)
       main.style.opacity = String(brightness)
     }
     // Keep the last real decision during withdrawal. No hidden episodes.
@@ -99,15 +99,16 @@ export function createScene(
           : y >= view.aboutStart && y <= view.aboutEnd
             ? 0.48
             : 1)
-    network.update(
+    const cursor = !advance && !inspecting && y < view.demoEnd ? pointer.cursor : undefined
+    const hit = network.update(
       camera,
       time,
       dt,
       world.actor,
       ending && route >= 0 ? pins[route] : -1,
-      (hit) => pointer.inspect(hit, now),
-      !inspecting && y < view.demoEnd ? cursor : undefined,
+      cursor,
     )
+    pointer.dwell.update(cursor ? hit : -1, now)
     if (inspecting || demo) {
       const output = project(offsets[3] + world.actor.action)
       if (inspecting) inspectBoard(world, output)
@@ -115,7 +116,7 @@ export function createScene(
     }
     if (!inspecting) {
       if (ending) contact(project, pins, route, time * 3)
-      display(y, pointer.dwell.selected)
+      display(labelY, pointer.dwell.selected)
     }
     renderer.render(scene, camera)
     if (!paused || (pointer.dwell.candidate >= 0 && pointer.dwell.selected < 0)) schedule()
@@ -124,20 +125,48 @@ export function createScene(
     if (!frame && !document.hidden && !stopped) frame = requestAnimationFrame(draw)
   }
   function onScroll() {
-    pointer.leave()
+    if (advance) return
+    position()
+  }
+  function position(transition?: { to: number; t: number; hero: number; key: number }) {
+    pointer.dismiss()
     y = scrollY / innerHeight
-    const hero = 1 - smooth(0.02, 0.42, y)
+    const outgoing = transition ? 1 - smooth(0, 0.22, transition.t) : 1
+    const incoming = transition ? smooth(0.72, 1, transition.t) : 1
+    function opacity(start: number, initial: number, visible: number) {
+      if (!transition) return visible
+      const limit = start === transition.to ? Math.max(initial, incoming) : initial * outgoing
+      return Math.min(visible, limit)
+    }
+    const hero = opacity(0, transition?.hero ?? 1, 1 - smooth(0.02, 0.42, y))
     root.style.setProperty('--hero', String(hero))
     root.style.setProperty('--bottom', Math.max(0, (y - view.travel) * innerHeight + 14) + 'px')
-    root.style.setProperty('--indicator', String(1 - smooth(0, 0.13, y)))
     root.style.setProperty('--lift', Math.min(scrollY * 0.64, innerHeight * 0.28) + 'px')
     root.toggleAttribute('data-past-hero', hero < 0.2)
-    for (const { node, start, end } of stages) {
-      const fade = node.id === 'contact' ? 0.32 : node.id === 'about' ? 0.16 : 0.24
-      const reveal =
+    for (const { node, start, end, initial } of stages) {
+      const fade = node.id === 'contact' ? 0.32 : node.id === 'about' ? 0.16 : 0.19
+      const visible =
         smooth(start - fade, start, y) *
-        (node.id === 'contact' ? 1 : 1 - smooth(end, end + 0.21, y))
+        (node.id === 'contact' ? 1 : 1 - smooth(end, end + 0.19, y))
+      const reveal = opacity(start, initial, visible)
       node.style.setProperty('--reveal', String(reveal))
+      // Crossfade with the first project's entrance, never its exit.
+      if (start === view.projects[0][0]) {
+        if (!transition) {
+          labelY = y
+          networkKey.hidden = scrollY >= Math.round(start * innerHeight)
+          networkKey.style.opacity = networkKey.hidden ? '0' : String(1 - reveal)
+        } else {
+          // Keep the outgoing label until it fades, then show only the destination.
+          const arriving = transition.t >= 0.5
+          if (arriving) labelY = transition.to
+          const alpha = arriving
+            ? Number(transition.to < start) * incoming
+            : transition.key * outgoing
+          networkKey.hidden = alpha === 0
+          networkKey.style.opacity = String(alpha)
+        }
+      }
       if (node.id === 'simulation')
         node.style.setProperty(
           '--align',
@@ -146,6 +175,28 @@ export function createScene(
       node.toggleAttribute('data-active', reveal > 0.55)
     }
     schedule()
+  }
+  function navigate(to: number, duration: number, update: (progress: number) => void) {
+    const path = navigationPath(camera, scrollY / innerHeight, to, pointer.follow(0), innerHeight)
+    const start = performance.now()
+    const hero = Number(root.style.getPropertyValue('--hero'))
+    const key = Number(networkKey.style.opacity)
+    for (const stage of stages)
+      stage.initial = Number(stage.node.style.getPropertyValue('--reveal'))
+    advance = (now) => {
+      const t = clamp((now - start) / duration)
+      const fraction = smooth(0, 1, t)
+      window.scrollTo(0, path(fraction) * innerHeight)
+      if (t === 1) advance = undefined
+      position(advance ? { to, t, hero, key } : undefined)
+      update(fraction)
+    }
+    schedule()
+  }
+  function cancelNavigation() {
+    if (!advance) return
+    advance = undefined
+    onScroll()
   }
   // Keep the same reading position when the desktop window changes height.
   let viewportHeight = innerHeight
@@ -205,7 +256,7 @@ export function createScene(
     canvas.remove()
     delete root.dataset.live
     delete root.dataset.pastHero
-    for (const key of ['--hero', '--lift', '--indicator']) root.style.removeProperty(key)
+    for (const key of ['--hero', '--lift', '--bottom']) root.style.removeProperty(key)
     const current = stages.find((s) => s.node.hasAttribute('data-active'))
     if (current && root.isConnected) current.node.scrollIntoView()
   }
@@ -220,7 +271,12 @@ export function createScene(
     if (typeof state?.homeProgress === 'number') {
       window.scrollTo(0, state.homeProgress * innerHeight)
       history.replaceState({ ...state, homeProgress: undefined }, '')
-    } else (stages.find((s) => '#' + s.node.id === location.hash) ?? visible)?.node.scrollIntoView()
+    } else if (location.hash === '#introduction') window.scrollTo(0, 0)
+    else {
+      const anchor = document.getElementById(location.hash.slice(1))?.closest('.stage')
+      const target = anchor ?? visible?.node
+      target?.scrollIntoView()
+    }
     window.addEventListener('pagehide', remember, { signal })
     window.addEventListener('scroll', onScroll, { passive: true, signal })
     window.addEventListener('resize', resize, { signal })
@@ -266,6 +322,8 @@ export function createScene(
   }
   return {
     dispose,
+    navigate,
+    cancelNavigation,
     expand,
     restart() {
       world.restart()

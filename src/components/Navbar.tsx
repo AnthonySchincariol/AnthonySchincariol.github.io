@@ -20,7 +20,11 @@ export function Navbar({ current }: { current: Page }) {
           }
         }}
       >
-        <a className="brand" href={pageUrl('Home')} aria-label={t('nav.Home') + ' · Anthony'}>
+        <a
+          className="brand"
+          href={current === 'Home' ? '#introduction' : pageUrl('Home')}
+          aria-label={t('nav.Home') + ' · Anthony'}
+        >
           {current === 'Home' ? (
             <svg width="52" height="32" viewBox="0 0 54 32" fill="none" aria-hidden="true">
               <path stroke="currentColor" strokeWidth="3.7" d="M2 29 16 4h3l13 25M9 20h17" />

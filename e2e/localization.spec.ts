@@ -15,12 +15,12 @@ test('uses Canadian French and remembers explicit choices across navigation and 
     /Découvrez le portfolio/,
   )
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anthony Schincariol')
-  await expect(page.getByText(/Je crée des logiciels/)).toBeVisible()
+  await expect(page.getByText('Des portes logiques aux modèles de langage.')).toBeVisible()
   await page.getByRole('combobox', { name: 'Changer de langue' }).selectOption('en-CA')
   await expect(page).toHaveURL('./')
   await expect(html).toHaveAttribute('lang', 'en-CA')
   if (mobile) await page.getByRole('button', { name: 'Menu' }).click()
-  await page.getByRole('navigation').getByRole('link', { name: 'Projects' }).click()
+  await page.locator('#menu nav').getByRole('link', { name: 'Projects' }).click()
   await page.reload()
   await expect(page.getByRole('heading')).toHaveText('Projects.')
   await page.getByRole('combobox', { name: 'Change language' }).press('f')
@@ -34,11 +34,11 @@ test('uses Canadian French and remembers explicit choices across navigation and 
     if (mobile) await page.getByRole('button', { name: 'Menu' }).click()
     await expect(page.getByText('URL du serveur non configurée')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await page.getByRole('navigation').getByRole('link', { name, exact: true }).click()
+    await page.locator('#menu nav').getByRole('link', { name, exact: true }).click()
     await expect(page).toHaveURL(path)
     await expect(html).toHaveAttribute('lang', 'fr-CA')
     await expect(page).toHaveTitle(name + ' | Anthony')
-    await expect(page.locator('nav [aria-current]')).toHaveText(name)
+    await expect(page.locator('#menu nav [aria-current]')).toHaveText(name)
   }
   await page.reload()
   await expect(page.getByRole('heading')).toHaveText('Projets.')
@@ -70,7 +70,7 @@ test.describe('French entry points', () => {
         if (refresh) await page.reload()
         await expect(page.getByRole('combobox', { name: 'Changer de langue' })).toBeVisible()
         await expect(page).toHaveTitle(title + ' | Anthony')
-        await expect(page.locator('nav [aria-current]')).toHaveText(title)
+        await expect(page.locator('#menu nav [aria-current]')).toHaveText(title)
       }
     })
   }
@@ -118,7 +118,7 @@ test.describe('localized history and persistence', () => {
       'href',
       new URL('fr/a-propos/', baseURL).pathname,
     )
-    await page.getByRole('link', { name: 'Tous les projets' }).click()
+    await page.locator('#platformer').getByRole('link', { name: 'Voir le projet' }).click()
     await expect(page).toHaveURL('fr/projets/')
     await page.locator('footer a').click()
     await expect(page).toHaveURL('fr/contact/')
@@ -140,7 +140,7 @@ test.describe('Spanish routes', () => {
     await page.goto('./')
     await expect(page).toHaveURL('es/')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anthony Schincariol')
-    await expect(page.getByText(/Creo software inteligente/)).toBeVisible()
+    await expect(page.getByText('De las puertas lógicas a los modelos de lenguaje.')).toBeVisible()
     const select = page.getByRole('combobox', { name: 'Cambiar de idioma' })
     await expect(select.locator('option')).toHaveText(['English', 'Français', 'Español'])
     await page.getByRole('link', { name: 'Más sobre mí' }).click()
@@ -159,7 +159,7 @@ test.describe('Spanish routes', () => {
     ]) {
       if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Menú' }).click()
       await expect(page.getByRole('button', { name: 'Centro de actividades' })).toBeDisabled()
-      await page.getByRole('navigation').getByRole('link', { name, exact: true }).click()
+      await page.locator('#menu nav').getByRole('link', { name, exact: true }).click()
       await expect(page).toHaveURL(path)
       await page.reload()
       await expect(select).toHaveValue('es-ES')

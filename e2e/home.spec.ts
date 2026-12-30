@@ -3,15 +3,23 @@ import { languages } from '../src/i18n/language'
 import { resources } from '../src/i18n/resources'
 import { routes } from '../src/routes'
 import { view } from '../src/visualization/config'
+import { neurons } from '../src/visualization/network/layout'
 
 test.use({ locale: 'en-CA' })
 test.afterEach(async ({ page }) => {
   expect((await page.pageErrors()).map((error) => error.message)).toEqual([])
+  const shaderErrors = (await page.consoleMessages()).filter(
+    (message) => message.type() === 'error' && /Shader Error|VALIDATE_STATUS/.test(message.text()),
+  )
+  expect(shaderErrors.map((message) => message.text())).toEqual([])
 })
 
 async function staticHome(page: Page) {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anthony Schincariol')
   await expect(page.locator('.static-network')).toBeVisible()
+  await expect(page.locator('.static-network use[href="#optical-neuron"]')).toHaveCount(
+    neurons.length,
+  )
   await expect(page.locator('canvas')).toHaveCount(0)
   await expect(page.locator('.motion')).toBeHidden()
   await expect(page.getByRole('article')).toHaveCount(3)
@@ -33,10 +41,10 @@ test('localized portfolio sections, launcher outside menu and real destinations'
     await expect(hub).toBeDisabled()
     await expect(hub).toHaveAccessibleDescription(common.hub.missing)
     await expect(page.getByRole('combobox')).toHaveValue(locale)
+    await expect(page.locator('.brand')).toHaveAttribute('href', '#introduction')
     await expect(page.getByRole('heading', { name: t.about })).toBeAttached()
     for (const [name, path] of [
       [t.more, paths.About],
-      [t.projects, paths.Projects],
       [t.reach, paths.Contact],
     ]) {
       await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute(
@@ -44,9 +52,29 @@ test('localized portfolio sections, launcher outside menu and real destinations'
         new URL(path, baseURL).pathname,
       )
     }
+    await expect(page.locator('.headline p')).toHaveText(t.body)
+    await expect(page.locator('#about p')).toHaveText([t.bio, t.specialty])
+    const resume = page.locator('#about').getByRole('button', { name: t.downloadResume })
+    await expect(resume).toBeDisabled()
+    await expect(resume).toHaveAttribute('title', t.unavailable)
+    await expect(page.locator('.scroll-hint')).toHaveText(t.scrollHint)
+    await expect(page.locator('#simulation h2')).toHaveText(t.question)
+    await expect(page.locator('#simulation .caption')).toHaveText(t.study)
     for (const project of [t.review, t.transfer, t.engine]) {
       const article = page.getByRole('article').filter({ hasText: project.title })
       await expect(article).toContainText(project.summary)
+      await expect(article.getByRole('link', { name: t.viewProject })).toHaveAttribute(
+        'href',
+        new URL(paths.Projects, baseURL).pathname,
+      )
+      await expect(article.getByRole('button', { name: t.github })).toBeDisabled()
+      expect(
+        await article.evaluate((el) => {
+          const text = el.querySelector('.copy')!.getBoundingClientRect()
+          const media = el.querySelector('.preview')!.getBoundingClientRect()
+          return innerWidth > 960 ? text.right <= media.left : text.bottom <= media.top
+        }),
+      ).toBe(true)
       await expect(article.getByRole('listitem')).toHaveText(project.tech.split(' · '))
     }
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
@@ -106,9 +134,10 @@ test('WebGL failure keeps navigation, all sections and language switching', asyn
 test('keyboard access reaches the reading position and About page', async ({ page }) => {
   await page.goto('./')
   await expect(page.getByRole('link', { name: 'View projects' })).toHaveCount(0)
-  await page.getByRole('link', { name: 'Explore my background' }).focus()
-  await expect(page.getByRole('link', { name: 'Explore my background' })).toBeFocused()
+  await page.locator('.section-nav a[href="#about"]').focus()
+  await expect(page.locator('.section-nav a[href="#about"]')).toBeFocused()
   await page.keyboard.press('Enter')
+  await expect(page.locator('#about')).toBeFocused()
   await expect(page.locator('.reading')).toBeInViewport()
   await page.keyboard.press('Tab')
   const more = page.getByRole('link', { name: 'More about me' })
@@ -134,10 +163,10 @@ test('desktop scroll reverses while paused and a live motion change tears down W
   const resume = page.getByRole('button', { name: 'Resume motion' })
   await expect(resume).toBeVisible()
   const scroll = async (y: number) => page.evaluate((v) => scrollTo(0, v * innerHeight), y)
-  await scroll(2)
+  await scroll(1.55)
   await expect(page.locator('#about')).toHaveCSS('opacity', '1')
   await expect(page.locator('.headline')).toHaveCSS('opacity', '0')
-  await scroll(3.3)
+  await scroll(2.7)
   await expect(page.locator('#simulation')).toHaveCSS('opacity', '1')
   await scroll(view.travel)
   await expect(page.locator('#contact')).toHaveCSS('opacity', '1')
@@ -147,20 +176,19 @@ test('desktop scroll reverses while paused and a live motion change tears down W
   await resume.click()
   await expect(page.locator('.neuron-info')).toHaveCount(0)
   const key = page.locator('.network-key')
-  await page.mouse.move(120, 360)
-  await page.waitForTimeout(200)
-  await expect(key).not.toHaveAttribute('data-inspecting')
+  await page.mouse.move(125, 365)
   await expect(key).toHaveAttribute('data-inspecting')
   await expect(key).toContainText('Boundary or wall')
   await page.waitForTimeout(3000)
   await expect(key).toHaveAttribute('data-inspecting')
   await page.keyboard.press('Escape')
   await expect(key).not.toHaveAttribute('data-inspecting')
-  await page.mouse.move(120, 360)
+  await page.mouse.move(125, 365)
   await expect(key).toHaveAttribute('data-inspecting')
-  await page.mouse.move(85, 45)
+  await expect(key).toHaveCSS('animation-name', 'inspect-neuron')
+  await page.locator('.motion').hover()
   await expect(key).not.toHaveAttribute('data-inspecting')
-  await scroll(2)
+  await scroll(1.55)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(live).toHaveCount(0)
   await staticHome(page)
@@ -195,7 +223,7 @@ test('compact navigation keeps the language switcher and the Hub clear of the li
       }, mobile)
       expect(clear, locale + ' ' + String(width)).toBe(true)
     }
-    await page.locator('.explore').click()
+    await page.locator('.section-nav a[href="#about"]').click()
     const title = await page.locator('.reading h2').boundingBox()
     expect(title!.y).toBeGreaterThan(90)
   }
@@ -205,8 +233,8 @@ test('Back from About returns to a fully legible reading position', async ({ pag
   await page.goto('./')
   if (info.project.name === 'desktop') {
     await expect(page.locator('canvas')).toBeVisible()
-    await page.evaluate(() => scrollTo(0, 2.08 * innerHeight))
-  } else await page.locator('.explore').click()
+    await page.evaluate(() => scrollTo(0, 1.76 * innerHeight))
+  } else await page.locator('.section-nav a[href="#about"]').click()
   const about = page.locator('#about')
   await expect(about).toHaveCSS('opacity', '1')
   await about.getByRole('link').click()
@@ -215,10 +243,173 @@ test('Back from About returns to a fully legible reading position', async ({ pag
   if (info.project.name === 'desktop') await expect(page.locator('canvas')).toBeVisible()
   await expect(about).toHaveCSS('opacity', '1')
   await expect(about.locator('h2')).toBeInViewport()
+  await expect(page.locator('.scroll-hint')).toBeHidden()
+})
+
+test('the delayed introduction hint leads to About once per visit', async ({ page }, info) => {
+  await page.goto('./')
+  const hint = page.locator('.scroll-hint')
+  await expect(hint).toBeHidden()
+  await page.mouse.move(125, 365)
+  await expect(hint).toBeVisible()
+  await expect(hint).toHaveAccessibleName('Scroll through the network')
+  await hint.click()
+  await expect(hint).toBeHidden()
+  await expect(page.locator('#about')).toHaveCSS('opacity', '1')
+  await expect(page).toHaveURL(/#about$/)
+  await page.locator('.brand').click()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await expect(page).toHaveURL(/#introduction$/)
+  await page.waitForTimeout(2200)
+  await expect(hint).toBeHidden()
+  await page.reload()
+  await expect(hint).toBeVisible()
+  if (info.project.name === 'mobile') {
+    for (const [width, height] of [
+      [320, 568],
+      [667, 375],
+    ]) {
+      await page.setViewportSize({ width, height })
+      expect(
+        await hint.evaluate((el) => {
+          const bounds = el.getBoundingClientRect()
+          return (
+            bounds.top > document.querySelector('.headline')!.getBoundingClientRect().bottom &&
+            bounds.bottom < document.querySelector('.section-nav')!.getBoundingClientRect().top
+          )
+        }),
+      ).toBe(true)
+    }
+  }
+  await page.evaluate(() => scrollBy(0, 40))
+  await expect(hint).toBeHidden()
+  await page.evaluate(() => scrollTo(0, 0))
+  await expect(hint).toBeHidden()
 })
 
 test.describe('interactive desktop', () => {
   test.skip(({ viewport }) => !!viewport && viewport.width < 961, 'Desktop enhancement only')
+  test('shortcut travel hides intermediate content and supports redirection and keyboard cancellation', async ({
+    page,
+  }) => {
+    await page.goto('./')
+    await expect(page.locator('.home[data-live] canvas')).toBeVisible()
+    const frames = await page.evaluate(async () => {
+      const results = []
+      const stages = document.querySelectorAll('.stage:not(#contact)')
+      document.querySelector<HTMLAnchorElement>('.section-nav [href="#contact"]')!.click()
+      const start = performance.now()
+      while (performance.now() - start < 1600) {
+        await new Promise(requestAnimationFrame)
+        results.push({
+          scroll: scrollY / innerHeight,
+          shown: Array.from(stages)
+            .filter((stage) => Number(getComputedStyle(stage).opacity) > 0)
+            .map((stage) => stage.id),
+          active: document.querySelector<HTMLAnchorElement>('.section-nav [aria-current]')!.hash,
+        })
+      }
+      return results
+    })
+    expect(frames.flatMap((frame) => frame.shown)).toEqual([])
+    expect(frames.some((frame) => frame.scroll > 0 && frame.scroll < view.contact)).toBe(true)
+    expect(
+      frames.some((frame) => frame.active !== '#introduction' && frame.active !== '#contact'),
+    ).toBe(true)
+    await expect(page.locator('#contact')).toHaveCSS('opacity', '1')
+    const nav = page.locator('.section-nav')
+    const canvas = await page.locator('.home canvas').elementHandle()
+    await page.locator('.brand').click()
+    await expect(page).toHaveURL(/#introduction$/)
+    await page.waitForFunction(() => scrollY < 6 * innerHeight)
+    expect(await canvas.evaluate((el) => el.isConnected && scrollY > 0)).toBe(true)
+    const redirected = await page.evaluate(() => {
+      const before = scrollY
+      document.querySelector<HTMLAnchorElement>('.section-nav [href="#simulation"]')!.click()
+      return { before, after: scrollY }
+    })
+    expect(redirected.after).toBe(redirected.before)
+    await expect(page.locator('#simulation')).toHaveCSS('opacity', '1')
+    await expect(page).toHaveURL(/#simulation$/)
+    await nav.locator('a').last().click()
+    await page.waitForFunction(() => scrollY > 3.2 * innerHeight)
+    await page.keyboard.press('ArrowLeft')
+    const interrupted = await page.evaluate(() => scrollY / innerHeight)
+    expect(interrupted).toBeLessThan(view.contact)
+    await page.waitForTimeout(950)
+    expect(await page.evaluate(() => scrollY / innerHeight)).toBe(interrupted)
+    await expect(page).not.toHaveURL(/#contact$/)
+  })
+  test('tracks the active layer through the journey in every language', async ({ page }) => {
+    const key = page.locator('.network-key')
+    for (const locale of languages) {
+      const t = resources[locale].Home
+      await page.goto('./' + routes[locale].Home)
+      await expect(page.locator('.home[data-live] canvas')).toBeVisible()
+      await page.locator('.motion').click()
+      const stages = [
+        [0, t.actor, -1],
+        [0.45, t.inputLayer, 0],
+        [1, t.hiddenLayer.replace('{{number}}', '01'), 1],
+        [1.7, t.hiddenLayer.replace('{{number}}', '02'), 2],
+        [2.08, t.outputLayer, 3],
+      ] as const
+      for (const [y, label, active] of stages) {
+        await page.evaluate((v) => scrollTo(0, v * innerHeight), y)
+        await expect(key.locator('strong')).toHaveText(label)
+        await expect(key.locator(':scope > span')).toHaveText('109 → 128 → 128 → 7')
+        expect(
+          await key
+            .locator('b')
+            .evaluateAll((nodes) =>
+              nodes.map((node) => Array.from(node.parentElement!.children).indexOf(node)),
+            ),
+        ).toEqual(active < 0 ? [] : [active])
+        if (active === 2) {
+          await page.mouse.move(1005, 412)
+          await expect(key).toHaveAttribute('data-inspecting')
+          await expect(key.locator('strong')).toContainText(label)
+          await page.mouse.move(50, 400)
+          await expect(key).not.toHaveAttribute('data-inspecting')
+          await expect(key.locator('strong')).toHaveText(label)
+        }
+      }
+      await page.evaluate(() => scrollTo(0, 2.7 * innerHeight))
+      // The output label already exists before the scroll reaches the board.
+      await expect(page.locator('#simulation')).toHaveCSS('opacity', '1')
+      await expect(key).toBeVisible()
+      await expect(key).toHaveCSS('opacity', '1')
+      await expect(key.locator('strong')).toHaveText(t.outputLayer)
+      await expect(key.locator(':scope > span')).toHaveText('109 → 128 → 128 → 7')
+      await expect(key.locator('b')).toHaveText('7')
+      await page.mouse.move(720, 465)
+      await expect(key).toHaveAttribute('data-inspecting')
+      await expect(key.locator('small')).not.toBeEmpty()
+      await expect(key.locator('strong')).toHaveText(t.outputLayer)
+      await expect(key.locator('b')).toHaveText('7')
+      await expect(page.locator('#simulation .live-only p')).toHaveText([t.premise, t.compare])
+      await expect(page.getByRole('button', { name: t.expand })).toHaveAttribute(
+        'aria-haspopup',
+        'dialog',
+      )
+      const first = view.projects[0][0]
+      const scroll = (y: number) => page.evaluate((v) => scrollTo(0, v * innerHeight), y)
+      await scroll(first - 0.095)
+      await expect
+        .poll(() => key.evaluate((el) => Number(getComputedStyle(el).opacity)))
+        .toBeCloseTo(0.5, 1)
+      await scroll(first)
+      await expect(page.locator('#local-llm')).toHaveCSS('opacity', '1')
+      await expect(key).toBeHidden()
+      await scroll(view.demoEnd)
+      await expect(key).toBeVisible()
+      await expect(key).toHaveCSS('opacity', '1')
+      await expect(key.locator('strong')).toHaveText(t.outputLayer)
+      await scroll(1)
+      await expect(key.locator('strong')).toHaveText(stages[2][1])
+    }
+  })
+
   test('failed actor pair returns to the full portfolio without a synthetic policy', async ({
     page,
   }) => {
@@ -227,7 +418,7 @@ test.describe('interactive desktop', () => {
     await expect(page.getByRole('status')).toContainText('interactive model')
     await staticHome(page)
     await expect(page.locator('.demo-shell')).toContainText('IPPO')
-    await expect(page.getByRole('button', { name: 'Inspect simulation' })).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Expand simulation' })).toBeHidden()
   })
 
   test('preserves MAPPO when the optional IPPO pair is unavailable', async ({ page }) => {
@@ -240,7 +431,7 @@ test.describe('interactive desktop', () => {
       'true',
     )
     await expect(page.locator('#simulation')).toHaveCSS('opacity', '1')
-    await expect(page.locator('#simulation [data-step]')).toContainText('Step')
+    await expect(page.locator('#simulation [data-step]')).toHaveCount(0)
   })
 
   test('uses one shared simulation, restores focus and scroll and pauses both views', async ({
@@ -258,23 +449,47 @@ test.describe('interactive desktop', () => {
         (file) => baseURL + 'models/enemy-movement/' + file,
       ),
     )
-    await page.evaluate(() => scrollTo(0, 3.3 * innerHeight))
+    await page.evaluate(() => scrollTo(0, 2.7 * innerHeight))
     await page.locator('.motion').click()
-    const open = page.getByRole('button', { name: 'Inspect simulation' })
+    const open = page.getByRole('button', { name: 'Expand simulation' })
     const before = await page.evaluate(() => scrollY)
-    const step = await page.locator('#simulation [data-step]').innerText()
+    await expect(
+      page.locator('.inline-demo').locator('[data-step],[data-result],[data-unit]'),
+    ).toHaveCount(0)
+    const inlineHealth = page.locator('.inline-demo .piece .hp')
+    await expect(inlineHealth).toHaveCount(3)
+    await expect(inlineHealth.first()).toHaveAttribute('stroke-dasharray', /\d/)
+    const rings = await inlineHealth.evaluateAll((nodes) =>
+      nodes.map((el) => el.getAttribute('stroke-dasharray')),
+    )
+    const inlinePositions = await page
+      .locator('.inline-demo .piece')
+      .evaluateAll((nodes) => nodes.map((el) => el.getAttribute('transform')))
     await open.focus()
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole('button', { name: 'Close inspection' })).toBeFocused()
+    await expect(dialog.getByRole('button', { name: 'Close expanded view' })).toBeFocused()
     await expect(dialog.locator('canvas')).toHaveCount(1)
     await expect(page.locator('canvas')).toHaveCount(1)
-    await expect(dialog.locator('[data-step]')).toHaveText(step)
+    await expect(dialog.locator('[data-step]')).toHaveText(/^Step [0-9]+ \/ 250$/)
+    await expect(dialog.locator('[data-result]')).toContainText('Agent 1')
+    await expect(dialog.locator('[data-unit] b')).toHaveText([/HP/, /HP/, /HP/])
+    await expect(dialog.locator('.hp')).toHaveCount(3)
+    expect(
+      await dialog
+        .locator('.hp')
+        .evaluateAll((nodes) => nodes.map((el) => el.getAttribute('stroke-dasharray'))),
+    ).toEqual(rings)
     await expect(dialog.locator('[data-action]')).toHaveCount(7)
     await expect(dialog.locator('[data-action].selected')).toHaveCount(1)
     const odds = await dialog.locator('[data-action] b').allTextContents()
     expect(odds.reduce((sum, p) => sum + parseFloat(p), 0)).toBeCloseTo(100, 0)
+    expect(
+      await dialog
+        .locator('.piece')
+        .evaluateAll((nodes) => nodes.map((el) => el.getAttribute('transform'))),
+    ).toEqual(inlinePositions)
     await dialog.getByRole('button', { name: 'Agent 2' }).click()
     await expect(dialog.locator('[data-result]')).toContainText('Agent 2')
     await dialog.getByRole('button', { name: 'IPPO' }).click()
@@ -299,11 +514,12 @@ test.describe('interactive desktop', () => {
     await expect(open).toBeFocused()
     expect(await page.evaluate(() => scrollY)).toBe(before)
     await expect(page.locator('#simulation [aria-pressed=true]')).toHaveText('IPPO')
-    await expect(page.locator('.network-key')).toContainText('IPPO · Agent 2')
+    await expect(page.locator('.network-key')).toBeVisible()
+    await expect(page.locator('.network-key strong')).toHaveText('Output layer')
     await expect(page.locator('.motion')).toHaveAccessibleName('Resume motion')
     await open.click()
     await expect(dialog.getByRole('checkbox')).not.toBeChecked()
-    await dialog.getByRole('button', { name: 'Close inspection' }).click()
+    await dialog.getByRole('button', { name: 'Close expanded view' }).click()
     expect(loads).toHaveLength(4)
   })
 
@@ -312,18 +528,18 @@ test.describe('interactive desktop', () => {
   }) => {
     await page.goto('./')
     await expect(page.locator('canvas')).toBeVisible()
-    await page.evaluate(() => scrollTo(0, 4.6 * innerHeight))
-    await expect(page.locator('#review .progress')).toBeInViewport()
+    await page.evaluate(() => scrollTo(0, 4 * innerHeight))
+    await expect(page.locator('.section-nav')).toBeInViewport()
     await expect(page.locator('.network-key')).toBeHidden()
     const patch = page.getByRole('button', { name: 'Show the proposed fix' })
     await patch.click()
     await expect(patch).toHaveAttribute('aria-pressed', 'true')
-    await page.locator('#review .progress a[href="#transfer"]').press('Enter')
-    await expect(page.locator('#transfer')).toHaveCSS('opacity', '1')
+    await page.locator('.section-nav a[href="#facial-expression-transfer"]').press('Enter')
+    await expect(page.locator('#facial-expression-transfer')).toHaveCSS('opacity', '1')
     await page.getByRole('slider').press('End')
     await expect(page.getByRole('slider')).toHaveValue('1')
-    await page.locator('#transfer a[href="#engine"]').press('Enter')
-    await expect(page.locator('#engine')).toHaveCSS('opacity', '1')
+    await page.locator('.section-nav a[href="#platformer"]').press('Enter')
+    await expect(page.locator('#platformer')).toHaveCSS('opacity', '1')
     const collision = page.getByRole('button', { name: 'Show collision geometry' })
     await collision.press('Space')
     await expect(collision).toHaveAttribute('aria-pressed', 'false')
@@ -356,11 +572,103 @@ test('the dedicated gallery returns to a localized preview under either deployme
   const link = page.getByRole('link', { name: resources['es-ES'].Home.transfer.title })
   await expect(link).toHaveAttribute(
     'href',
-    new URL('es/#transfer', baseURL).pathname + '#transfer',
+    new URL('es/#facial-expression-transfer', baseURL).pathname + '#facial-expression-transfer',
   )
   await link.click()
   if (info.project.name === 'desktop') await expect(page.locator('canvas')).toBeVisible()
-  await expect(page.locator('#transfer')).toHaveCSS('opacity', '1')
-  await expect(page.locator('#transfer h2')).toBeInViewport()
+  await expect(page.locator('#facial-expression-transfer')).toHaveCSS('opacity', '1')
+  await expect(page.locator('#facial-expression-transfer h2')).toBeInViewport()
   await expect(page.getByRole('slider')).toBeInViewport()
+})
+
+test('localized section links, project aliases, history and footer remain usable on the whole homepage', async ({
+  page,
+}, info) => {
+  const desktop = info.project.name === 'desktop'
+  await page.goto('fr/#projects')
+  if (desktop) await expect(page.locator('.home[data-live] canvas')).toBeVisible()
+  const nav = page.locator('.section-nav')
+  const current = nav.locator('[aria-current="location"]')
+  await expect(nav).toHaveAccessibleName(resources['fr-CA'].Home.sections)
+  await expect(nav.locator(':scope > *')).toHaveCount(5)
+  await expect(current).toHaveAttribute('href', '#local-llm')
+  await expect(page.locator('#local-llm h2')).toBeInViewport()
+  await expect(page).toHaveURL('fr/#projects')
+  const links = nav.locator('a')
+  expect(await links.evaluateAll((items) => items.map((a) => a.getAttribute('href')))).toEqual([
+    '#introduction',
+    '#about',
+    '#simulation',
+    '#local-llm',
+    '#facial-expression-transfer',
+    '#platformer',
+    '#contact',
+  ])
+  const sizes = await links.evaluateAll((items) =>
+    items.map((a) => a.getBoundingClientRect().width),
+  )
+  expect(sizes[3] / sizes[0]).toBeCloseTo(0.75, 2)
+  expect((await links.first().boundingBox())!.height).toBeGreaterThanOrEqual(32)
+  const project = links.nth(5)
+  if (desktop) {
+    const width = (await nav.boundingBox())!.width
+    await project.hover()
+    await expect(project.locator('span')).toHaveCSS('opacity', '1')
+    await expect(project.locator('span')).toHaveText(resources['fr-CA'].Home.engine.title)
+    await expect.poll(async () => (await nav.boundingBox())!.width).toBeGreaterThan(width)
+  }
+  await project.click()
+  await expect(page).toHaveURL('fr/#platformer')
+  await expect(page.locator('#platformer')).toHaveCSS('opacity', '1')
+  await expect(current).toHaveAttribute('href', '#platformer')
+  await page.goBack()
+  await expect(page).toHaveURL('fr/#projects')
+  await expect(current).toHaveAttribute('href', '#local-llm')
+  await page.getByRole('combobox').selectOption('es-ES')
+  await expect(page).toHaveURL('es/#projects')
+  await page.reload()
+  if (desktop) await expect(page.locator('.home[data-live] canvas')).toBeVisible()
+  await expect(current).toHaveAccessibleName(resources['es-ES'].Home.review.title)
+  await links.last().click()
+  await expect(page.locator('#contact')).toHaveCSS('opacity', '1')
+  await expect(current).toHaveAttribute('href', '#contact')
+  await expect(nav).toBeVisible()
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  await expect(nav).toBeHidden()
+  await page.evaluate(() => scrollBy(0, -2))
+  await expect(nav).toBeVisible()
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  await page.getByRole('link', { name: resources['es-ES'].Home.backToTop }).click()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await expect(page).toHaveURL('es/#introduction')
+  await expect(current).toHaveAttribute('href', '#introduction')
+})
+
+test('progress fills continuously and manual scrolling cancels a long jump', async ({
+  page,
+}, info) => {
+  await page.goto('./')
+  if (info.project.name === 'desktop')
+    await expect(page.locator('.home[data-live] canvas')).toBeVisible()
+  const nav = page.locator('.section-nav')
+  const fill = () =>
+    nav
+      .locator('a')
+      .first()
+      .evaluate((a) => parseFloat(a.style.getPropertyValue('--fill')))
+  await page.evaluate(() => scrollTo(0, 0.25 * innerHeight))
+  await expect.poll(fill).toBeGreaterThan(0)
+  const before = await fill()
+  await page.evaluate(() => scrollTo(0, 0.45 * innerHeight))
+  await expect.poll(fill).toBeGreaterThan(before)
+  if (info.project.name === 'desktop') {
+    await nav.locator('a').last().click()
+    await page.waitForFunction(() => scrollY > 0.6 * innerHeight)
+    await page.mouse.wheel(0, -150)
+    await page.waitForTimeout(1200)
+    expect(await page.evaluate(() => scrollY / innerHeight)).toBeLessThan(view.contact - 0.5)
+  }
+  await page.evaluate(() => scrollTo(0, 0.37 * innerHeight))
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => scrollY / innerHeight)).toBeCloseTo(0.37, 2)
 })

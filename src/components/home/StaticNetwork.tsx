@@ -9,12 +9,41 @@ export function StaticNetwork() {
   return (
     <svg className="static-network" viewBox="0 0 1200 600" aria-hidden="true">
       <defs>
-        <radialGradient id="ceramic" cx=".34" cy=".2" r=".82">
-          <stop stopColor="#cfdfeb" />
-          <stop offset=".38" stopColor="#364456" />
-          <stop offset=".76" stopColor="#0a1018" />
-          <stop offset="1" stopColor="#435466" />
+        <radialGradient id="smoked-glass" fx=".35" fy=".22">
+          <stop stopColor="#90a7b7" />
+          <stop offset=".28" stopColor="#243646" />
+          <stop offset=".82" stopColor="#07111c" stopOpacity=".76" />
+          <stop offset="1" stopColor="#384b60" />
         </radialGradient>
+        <linearGradient id="bevel" x2=".45" y2="1">
+          <stop stopColor="#c1d5e4" />
+          <stop offset=".38" stopColor="#435568" />
+          <stop offset=".8" stopColor="#1b2736" />
+          <stop offset="1" stopColor="#7b97a9" />
+        </linearGradient>
+        <radialGradient id="emitter">
+          <stop stopColor="#deffff" />
+          <stop offset=".3" stopColor="#55eff9" />
+          <stop offset=".55" stopColor="#186471" />
+          <stop offset="1" stopColor="#06111a" />
+        </radialGradient>
+        <g id="optical-neuron">
+          <circle r="7.75" fill="url(#smoked-glass)" stroke="url(#bevel)" strokeWidth=".5" />
+          <g transform="rotate(-25)" fill="none">
+            <ellipse rx="5.65" ry="6.1" stroke="#151d26" strokeWidth="1.5" />
+            <ellipse rx="5.65" ry="6.1" stroke="url(#bevel)" strokeWidth=".65" />
+            <ellipse
+              rx="5.2"
+              ry="5.65"
+              stroke="#94b2bf"
+              strokeWidth=".4"
+              strokeDasharray=".35 1.2"
+            />
+          </g>
+          <circle r="2.3" fill="url(#emitter)" stroke="#63838f" strokeWidth=".32" />
+          <ellipse cx="-2.1" cy="-3.7" rx="1.5" ry=".45" fill="#e4f5ff" opacity=".8" />
+          <path d="M1 7 Q4 6.75 5.4 4.5" stroke="#a0d3eb" strokeWidth=".5" fill="none" />
+        </g>
       </defs>
       {points.slice(offsets[1]).map((p, j) => {
         const { layer, index } = neurons[j + offsets[1]]
@@ -24,10 +53,11 @@ export function StaticNetwork() {
         )
       })}
       {points.map((p, i) => (
-        <g key={i} transform={`translate(${p.x} ${p.y}) scale(${i >= offsets[3] ? 2.25 : 1})`}>
-          <circle r="8" fill="url(#ceramic)" />
-          <circle r="2.8" stroke="#4de4f2" fill="#102029" strokeWidth="1.5" opacity=".58" />
-        </g>
+        <use
+          key={i}
+          href="#optical-neuron"
+          transform={`translate(${p.x} ${p.y}) scale(${i >= offsets[3] ? 2.25 : 1})`}
+        />
       ))}
     </svg>
   )

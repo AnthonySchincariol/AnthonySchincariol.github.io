@@ -53,16 +53,16 @@ body:has(.home-main) {
     left: 50%;
     transform: translateX(-50%);
   }
-  nav {
+  #menu nav {
     font-size: 0.97rem;
     color: #c8d1da;
   }
-  nav [aria-current] {
+  #menu nav [aria-current] {
     text-decoration: none;
     position: relative;
     color: var(--text);
   }
-  nav [aria-current]:after {
+  #menu nav [aria-current]:after {
     content: '';
     position: absolute;
     inset: auto 20% 2px;
@@ -145,7 +145,6 @@ body:has(.home-main) {
 
 .home {
   --hero: 1;
-  --indicator: 1;
   --signal: #53e5ed;
   isolation: isolate;
   accent-color: var(--accent);
@@ -176,51 +175,6 @@ body:has(.home-main) {
   color: #e4fdff;
   border-color: currentColor;
 }
-.home .explore {
-  position: absolute;
-  bottom: 4vh;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  justify-content: center;
-  width: 46px;
-  height: 54px;
-  opacity: var(--indicator);
-}
-.home .explore:before {
-  content: '';
-  width: 1px;
-  background: #677883;
-}
-.home .explore:after {
-  content: '';
-  position: absolute;
-  top: 0;
-  width: 3px;
-  height: 9px;
-  border-radius: 4px;
-  background: var(--signal);
-}
-.home .explore:hover:before {
-  background: var(--accent);
-}
-@keyframes descend {
-  0% {
-    opacity: 0;
-    transform: translateY(0);
-  }
-  18% {
-    opacity: 1;
-  }
-  80% {
-    opacity: 1;
-  }
-  95%,
-  100% {
-    opacity: 0;
-    transform: translateY(45px);
-  }
-}
 .home .static-network,
 .home .hero:before {
   position: absolute;
@@ -244,7 +198,13 @@ body:has(.home-main) {
   );
   opacity: var(--hero);
 }
+.home #projects {
+  position: absolute;
+  top: 0;
+  scroll-margin-top: inherit;
+}
 .home .stage {
+  position: relative;
   padding-block: clamp(90px, 15vh, 180px);
   border-top: 1px solid var(--line);
   scroll-margin-top: 42px;
@@ -260,7 +220,8 @@ body:has(.home-main) {
   max-width: none;
 }
 .home .reading p {
-  font-size: clamp(1.13rem, 1.55vw, 1.59rem);
+  font-size: clamp(1.1rem, 1.4vw, 1.38rem);
+  line-height: 1.5;
 }
 .home .caption {
   display: block;
@@ -289,9 +250,28 @@ body:has(.home-main) {
   align-items: center;
 }
 .home .demo-tools {
-  gap: 12px 30px;
+  gap: 12px 24px;
   flex-wrap: wrap;
   margin-top: 24px;
+}
+.home .expand-simulation {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 9px 16px;
+  background: #a0e9ed;
+  color: #07252c;
+  border-radius: 7px;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.home .expand-simulation:is(:hover, :focus-visible) {
+  background: #cbf7fa;
+}
+.home .expand-simulation:active {
+  background: #74d3d9;
 }
 .home .switch {
   gap: 4px;
@@ -383,11 +363,21 @@ body:has(.home-main) {
 .home .reading.wrap {
   width: min(82%, 1380px);
 }
-.home #transfer article {
-  grid-template-columns: 48% 42%;
+.home .home-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 30px;
 }
-.home #transfer .copy {
-  grid-area: 1/2;
+.home .home-actions button:disabled {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  color: #97a4b1;
+  border-bottom: 1px solid #39444e;
+  font-weight: 540;
+  cursor: not-allowed;
 }
 .home article ul {
   list-style: none;
@@ -495,6 +485,17 @@ body:has(.home-main) {
   color: var(--accent);
 }
 
+@keyframes inspect-neuron {
+  from {
+    filter: brightness(1.55);
+    text-shadow: 0 0 10px #53e5ed99;
+  }
+  to {
+    filter: brightness(1);
+    text-shadow: none;
+  }
+}
+
 .home[data-live] {
   position: relative;
   height: calc(var(--journey) + 88px);
@@ -523,12 +524,6 @@ body:has(.home-main) {
   &[data-past-hero] .hero,
   .stage:not([data-active]) {
     pointer-events: none;
-  }
-  .explore:after {
-    animation: descend 2.3s ease-in-out infinite;
-  }
-  &[data-paused] .explore:after {
-    animation-play-state: paused;
   }
   .stage {
     position: absolute;
@@ -630,8 +625,7 @@ body:has(.home-main) {
     color: #fff;
     border-color: #8acbd0;
   }
-  .network-key,
-  .progress {
+  .network-key {
     position: fixed;
     left: var(--edge);
     bottom: 27px;
@@ -640,44 +634,33 @@ body:has(.home-main) {
     color: #aab7c3;
     background: #07090ce6;
     box-shadow: 0 0 18px 10px #07090ce0;
-  }
-  .network-key {
     pointer-events: none;
   }
-  .network-key strong {
+  .network-key > small:not(:empty) {
+    display: block;
+    margin-bottom: 6px;
+    font-size: inherit;
+    color: var(--accent);
+  }
+  .network-key > strong {
+    font-weight: 650;
+    color: #e6f1f5;
+  }
+  .network-key > span {
     display: block;
     font: 500 0.91rem var(--mono);
     margin-top: 6px;
-    color: #dce9ee;
+    color: #b6c5d0;
   }
-  .network-key[data-inspecting] strong {
+  .network-key b {
+    font-weight: 750;
+    color: var(--signal);
+  }
+  .network-key[data-inspecting] {
+    animation: inspect-neuron 320ms ease-out;
+  }
+  .network-key[data-inspecting] > span {
     color: var(--accent);
-  }
-  .progress {
-    position: absolute;
-    display: flex;
-    align-items: center;
-    font: 0.9rem var(--mono);
-    color: #dfebf2;
-  }
-  .progress span {
-    margin-right: 12px;
-  }
-  .progress a {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 38px;
-  }
-  .progress a:after {
-    content: '';
-    width: 85%;
-    height: 2px;
-    background: #43505a;
-  }
-  .progress a[aria-current]:after,
-  .progress a:hover:after {
-    background: var(--signal);
   }
   #contact .frame {
     padding: 0;
@@ -692,7 +675,7 @@ body:has(.home-main) {
   }
   #contact .more {
     position: absolute;
-    bottom: max(105px, 15%);
+    bottom: max(138px, 15%);
   }
   .destinations {
     display: contents;
@@ -822,17 +805,33 @@ body:has(.home dialog[open]) {
   color: var(--dim);
 }
 @media (max-height: 760px), (max-width: 1140px) {
+  .home[data-live] .reading .copy {
+    width: 54%;
+  }
+  .home[data-live] .copy p {
+    margin-block: 14px;
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  .home[data-live] article ul {
+    margin: 17px 0;
+  }
   .home[data-live] .demo-shell h2 {
     font-size: clamp(2rem, 3.2vw, 2.8rem);
   }
   .home .demo-tools {
-    gap: 8px 15px;
+    gap: 8px 12px;
     margin-top: 12px;
   }
-  .home .demo-tools .more {
-    font-size: 0.92rem;
+  .home .demo-tools .switch button {
+    padding-inline: 7px;
   }
-  .home .demo-shell p {
+  .home .expand-simulation {
+    gap: 8px;
+    padding-inline: 10px;
+    font-size: 0.9rem;
+  }
+  .home[data-live] .demo-shell p {
     margin-block: 11px;
   }
   .home .inspect-network {
@@ -970,6 +969,30 @@ body:has(.home dialog[open]) {
     font-size: 1.125rem;
   }
 }
+@media (max-width: 600px) and (max-height: 650px) {
+  .home .hero {
+    min-height: max(540px, 100svh);
+  }
+  .home .headline {
+    margin-top: 50px;
+  }
+}
+@media (max-height: 540px) {
+  .home .hero {
+    min-height: 100svh;
+    padding-block: 92px 106px;
+  }
+  .home .headline {
+    margin-top: 0;
+  }
+  .home h1 {
+    font-size: clamp(2rem, 7vw, 3.2rem);
+  }
+  .home .headline p {
+    margin-top: 10px;
+    font-size: 1rem;
+  }
+}
 @media (max-width: 370px) {
   #root:has(.home-main) .bar {
     column-gap: 1px;
@@ -1002,13 +1025,9 @@ body:has(.home dialog[open]) {
   .home article.wrap {
     width: min(610px, 100% - 2 * var(--edge));
   }
-  .home article,
-  .home #transfer article {
+  .home article {
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
-  }
-  .home #transfer .copy {
-    grid-area: auto;
   }
   .home .stage h2 {
     font-size: clamp(2.25rem, 7vw, 3.75rem);
@@ -1021,7 +1040,7 @@ body:has(.home dialog[open]) {
     gap: 30px;
     margin: 40px auto;
   }
-  .home article .more {
+  .home .home-actions {
     margin-top: 22px;
   }
 }
@@ -1036,7 +1055,6 @@ body:has(.home dialog[open]) {
 
 #root:has(.home[data-live]) footer {
   margin-top: -88px;
-  background: transparent;
 }
 .home .switch button:disabled {
   color: #919eab;

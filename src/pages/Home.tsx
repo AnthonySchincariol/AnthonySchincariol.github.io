@@ -6,6 +6,8 @@ import { StaticNetwork } from '../components/home/StaticNetwork'
 import { useExperience } from '../components/home/useExperience'
 import { Inspector, Pathways, Simulation } from '../components/home/Simulation'
 import { view } from '../visualization/config'
+import { projects } from '../projects/catalog'
+import { SectionNav } from '../components/home/SectionNav'
 import './Home.css'
 
 function Stage({
@@ -22,6 +24,7 @@ function Stage({
   return (
     <section
       id={id}
+      tabIndex={-1}
       data-start={start}
       data-end={end}
       className="stage"
@@ -36,21 +39,20 @@ function Stage({
         }
       }}
     >
+      {id === projects[0].fragment && <span id="projects" />}
       <div className="frame">{children}</div>
     </section>
   )
 }
 
-const projects = ['review', 'transfer', 'engine'] as const
-
 function FeaturedWork() {
   const { t } = useTranslation('Home')
   const pageUrl = usePageUrl()
-  return projects.map((id, i) => {
+  return projects.map(({ id, fragment }, i) => {
     const Media = previews[id]
     const [start, end] = view.projects[i]
     return (
-      <Stage key={id} id={id} start={start} end={end}>
+      <Stage key={id} id={fragment} start={start} end={end}>
         <article className="wrap" aria-labelledby={id + '-title'}>
           <div className="copy">
             <span className="caption">{t('provisional')}</span>
@@ -63,27 +65,19 @@ function FeaturedWork() {
                   <li key={tag}>{tag}</li>
                 ))}
             </ul>
-            {i === 2 && (
+            <div className="home-actions">
               <a className="more" href={pageUrl('Projects')}>
-                {t('projects')} <span aria-hidden="true">→</span>
+                {t('viewProject')} <span aria-hidden="true">→</span>
               </a>
-            )}
+              <button type="button" disabled title={t('unavailable')}>
+                {t('github')} <span aria-hidden="true">↗</span>
+              </button>
+            </div>
           </div>
           <div className="preview">
             <Media />
           </div>
         </article>
-        <div className="progress live-only">
-          <span>0{i + 1} / 03</span>
-          {projects.map((p) => (
-            <a
-              key={p}
-              href={'#' + p}
-              aria-label={t(`${p}.title`)}
-              aria-current={p === id ? 'step' : undefined}
-            />
-          ))}
-        </div>
       </Stage>
     )
   })
@@ -120,6 +114,8 @@ export function Home() {
   return (
     <div
       ref={ref}
+      id="introduction"
+      tabIndex={-1}
       className="home"
       data-paused={c.paused || undefined}
       style={{ '--journey': (view.travel + 1) * 100 + 'vh' } as CSSProperties}
@@ -136,6 +132,7 @@ export function Home() {
           <path d={c.paused ? 'M4 2l11 7-11 7z' : 'M4 3h3v12H4zm7 0h3v12h-3z'} />
         </svg>
       </button>
+      <SectionNav scene={c.scene} />
       <section
         className="hero"
         onFocus={(event) => {
@@ -147,16 +144,21 @@ export function Home() {
           <h1>{t('heading')}</h1>
           <p>{t('body')}</p>
         </div>
-        <a className="explore" href="#about" aria-label={t('scroll')} />
       </section>
       <Stage id="about" start={view.aboutStart} end={view.aboutEnd}>
         <div className="reading wrap">
           <div className="copy">
             <h2>{t('about')}</h2>
             <p>{t('bio')}</p>
-            <a className="more" href={pageUrl('About')}>
-              {t('more')} <span aria-hidden="true">→</span>
-            </a>
+            <p>{t('specialty')}</p>
+            <div className="home-actions">
+              <a className="more" href={pageUrl('About')}>
+                {t('more')} <span aria-hidden="true">→</span>
+              </a>
+              <button type="button" disabled title={t('unavailable')}>
+                {t('downloadResume')} <span aria-hidden="true">↓</span>
+              </button>
+            </div>
           </div>
         </div>
       </Stage>
@@ -166,8 +168,9 @@ export function Home() {
       <FeaturedWork />
       <Contact />
       <div className="network-key live-only" aria-hidden="true">
-        <span />
+        <small />
         <strong />
+        <span />
       </div>
       <Inspector control={c} />
     </div>

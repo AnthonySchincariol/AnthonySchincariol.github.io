@@ -28,7 +28,7 @@ for (const name of pages) {
         )
         await page.getByRole('button', { name: 'Menu' }).click()
       }
-      await expect(page.locator('nav [aria-current]')).toHaveText(name)
+      await expect(page.locator('#menu nav [aria-current]')).toHaveText(name)
       const hub = page.getByRole('button', { name: 'Activity Hub' })
       await expect(hub).toBeDisabled()
       await expect(page.getByText('Server URL not configured')).toBeVisible()
@@ -70,7 +70,7 @@ test('keyboard navigation and history', async ({ page }, info) => {
   }
   for (const name of pages) {
     await tab()
-    const link = page.getByRole('navigation').getByRole('link', { name })
+    const link = page.locator('#menu nav').getByRole('link', { name })
     await expect(link).toBeFocused()
     const path = name === 'Home' ? './' : name.toLowerCase() + '/'
     await expect(link).toHaveAttribute('href', new URL(path, page.url()).pathname)

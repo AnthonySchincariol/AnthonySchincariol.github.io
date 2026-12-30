@@ -1,64 +1,114 @@
 import { Color, ShaderMaterial, Vector3 } from 'three'
 import { view } from '../config'
 
-// Opaque graphite, a broad brushed key and recessed, chamfered contacts.
-// Signed power is visual only. The original actor values stay untouched.
+// One instanced pass for the glass shell, internal collar and light source.
+// Only the visual power is scaled. The actor's signed values stay untouched.
 export function housing() {
   return new ShaderMaterial({
+    transparent: true,
     uniforms: {
       key: { value: new Vector3(...view.keyLight).normalize() },
       cyan: { value: new Color(view.signal) },
       silver: { value: new Color(view.silver) },
     },
     vertexShader: `
-   attribute float power;
-   varying vec3 n, eye, local;
-   varying float energy;
-   void main(){
-     vec4 p = modelViewMatrix*instanceMatrix*vec4(position,1.);
-     n=normalMatrix*normal;
-     local=normal;
-     eye=-p.xyz;
-     energy=power;
-     gl_Position=projectionMatrix*p;
-   }
- `,
+      attribute vec2 power;
+      varying vec3 n, eye;
+      varying float energy, emphasis;
+      void main(){
+        vec4 p = modelViewMatrix * instanceMatrix * vec4(position,1.);
+        n = normalMatrix * normal;
+        eye = -p.xyz;
+        energy = power.x;
+        emphasis = power.y;
+        gl_Position = projectionMatrix * p;
+      }
+    `,
     fragmentShader: `
-   uniform vec3 key,cyan,silver;
-   varying vec3 n,eye,local;
-   varying float energy;
-   float band(float d,float r,float width,float aa){
-     return 1.-smoothstep(width,width+aa,abs(d-r));
-   }
-   void main(){
-     vec3 N=normalize(n), V=normalize(eye);
-     float light=max(0.,dot(N,key));
-     float rim=pow(1.-clamp(dot(N,V),0.,1.),3.);
-     vec3 H=normalize(V+key);
-     float sheen=pow(max(0.,dot(N,H)),16.);
-     vec3 axis=normalize(vec3(.24,.08,1.));
-     float z=abs(dot(normalize(local),axis));
-     float d=sqrt(max(0.,1.-z*z));
-     float aa=clamp(fwidth(d),.003,.18);
-     float brush=.96+.04*sin(620.*z)*(1.-smoothstep(.002,.01,fwidth(z)));
-     vec3 col=vec3(.006,.008,.012)+vec3(.046,.056,.065)*light;
-     col+=vec3(.24,.275,.315)*sheen*brush+.085*rim*silver;
-     col+=vec3(.04,.052,.063)*pow(max(0.,dot(N,normalize(vec3(.82,-.54,.12)))),6.);
-     col*=1.-.86*band(z,.16,.027,aa);
-     col+=.09*band(z,.195,.006,aa);
-     col*=1.-.75*band(z,.27,.007,aa);
-     col*=.09+.91*smoothstep(.46,.52+aa,d);
-     col+=vec3(.13,.16,.18)*band(d,.49,.012,aa)*(.24+light);
-     float power=abs(energy);
-     vec3 tint=energy<0.?silver:cyan;
-     col+=tint*(.017+.99*power)*band(d,.335,.025,aa);
-     col+=tint*(.01+1.3*power)*(1.-smoothstep(.11,.17+aa,d));
-     col+=tint*power*(.013+.11*exp(-5.*d)+.085*rim);
-     col+=tint*max(0.,power-1.)*band(d,.7,.012,aa);
-     gl_FragColor=vec4(col,1.);
-     #include <colorspace_fragment>
-   }
- `,
+      uniform vec3 key, cyan, silver;
+      varying vec3 n, eye;
+      varying float energy, emphasis;
+
+      // Keep hairlines narrow as the camera pulls back.
+      float band(float d, float radius, float width, float aa) {
+        float halfWidth = max(width, .5*aa);
+        return (1.-smoothstep(halfWidth-.5*aa, halfWidth+.5*aa, abs(d-radius)))
+          * width/halfWidth;
+      }
+
+      void main(){
+        vec3 N = normalize(n), V = normalize(eye);
+        float facing = clamp(dot(N,V),0.,1.);
+        float rim = pow(1.-facing,3.);
+        float light = max(0.,dot(N,key));
+        float power = max(abs(energy), emphasis);
+        vec3 tint = energy < 0. ? silver : cyan;
+
+        // Trace the eye ray through smoked glass to a concentric metal carrier.
+        // Work in units of the outer radius, so the optics scale with the neuron.
+        const float ior = 1.44;
+        const float radius = .55;
+        vec3 ray = refract(-V, N, 1./ior);
+        vec3 offset = cross(N,ray);
+        float impact = length(offset);
+        float r = impact*ior;
+        // Measure a pixel before taking the radial distance to keep small cores round.
+        float aa = clamp(ior*max(length(dFdx(offset)), length(dFdy(offset))), .002, .22);
+        float detail = 1.-smoothstep(.035,.12,aa);
+        float depth = -dot(N,ray)-sqrt(max(0.,radius*radius-impact*impact));
+        vec3 carrier = normalize(N+depth*ray);
+        vec3 local = carrier*mat3(viewMatrix);
+        vec3 axis = normalize(vec3(.36,.14,1.));
+        float latitude = abs(dot(local,axis));
+        float edge = clamp(fwidth(latitude),.002,.24);
+        float collar = (1.-smoothstep(.24-edge,.24+edge,latitude))
+          * (1.-smoothstep(.78-aa,.78+aa,r)) * smoothstep(.19,.36,r);
+
+        // Matte graphite with polished bevels, a recessed channel and graduations.
+        float diffuse = max(0.,dot(carrier,key));
+        vec3 metal = vec3(.009,.013,.018) + vec3(.052,.061,.073)*diffuse;
+        metal += silver*.105*pow(max(0.,dot(carrier,normalize(key+V))),10.);
+        metal *= 1.-.88*band(latitude,.135,.04,edge);
+        metal += silver*(.16+.68*diffuse)*band(latitude,.205,.022,edge);
+        float angle = atan(local.y,local.x);
+        float ticks = smoothstep(.63,.94,cos(36.*angle));
+        metal += silver*.42*ticks*band(latitude,.028,.037,edge)*detail;
+        metal += tint*(.12+.7*power)*band(latitude,.135,.012,edge);
+
+        // Recessed light well with a tiny emitter and light falling through the lens.
+        vec3 glass = vec3(.004,.009,.015)+vec3(.014,.026,.037)*light;
+        glass += tint*(.018+.17*power)*exp(-5.*r*r);
+        glass += silver*(.04+.19*light)*band(r,.79,.009,aa);
+        vec3 col = mix(glass,metal,collar);
+        float socket = 1.-smoothstep(.29-aa,.29+aa,r);
+        col = mix(col,vec3(.004,.008,.012),socket);
+        col += silver*(.034+.28*light)*band(r,.28,.014,aa);
+        col += tint*(.05+.85*power)*band(r,.21,.009,aa);
+        col += tint*(.12+.92*power)*exp(-55.*r*r);
+        float core = 1.-smoothstep(.052,.085+aa,r);
+        col += (tint+vec3(.22)*power)*(.97+1.45*power)*core;
+
+        // Reflected strip lighting, a grazing rim and a caustic opposite the key.
+        vec3 reflection = reflect(-V,N);
+        vec3 delta = reflection-key;
+        float strip = exp(-dot(delta*delta,vec3(3.,136.,8.)));
+        float glint = pow(max(0.,dot(reflection,key)),148.);
+        float bounce = pow(max(0.,dot(N,normalize(vec3(.42,-.83,.37)))),7.);
+        col += silver*(.42*strip+1.3*glint);
+        col += vec3(.28,.52,.67)*bounce*band(r,.90,.024,aa);
+        col += silver*rim*(.22+1.25*light);
+        col += tint*power*(.23*rim+.12*band(r,.79,.018,aa));
+        if(power>1.) col += tint*(power-1.)*band(r,.74,.019,aa);
+        float alpha = clamp(.48+.32*light+rim+strip+socket+collar+power*.12+bounce,0.,1.);
+        if(emphasis>1.5){
+          float edgeLight = 1.-smoothstep(.32,.54,facing);
+          col += cyan*edgeLight*1.55;
+          alpha = 1.;
+        }
+        gl_FragColor = vec4(col,alpha);
+        #include <colorspace_fragment>
+      }
+    `,
   })
 }
 

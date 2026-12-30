@@ -30,7 +30,7 @@ export function Layout({ current, children }: { current: Page; children: ReactNo
           </>
         )}
       </main>
-      <Footer />
+      <Footer home={current === 'Home'} />
     </>
   )
 }

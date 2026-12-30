@@ -62,6 +62,7 @@ export function useExperience(ref: RefObject<HTMLDivElement | null>) {
     setControls({ ...controls, ...patch })
   }
   return {
+    scene,
     ...controls,
     hasIPPO,
     failed,

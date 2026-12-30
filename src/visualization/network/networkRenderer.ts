@@ -7,6 +7,7 @@ import {
   InstancedMesh,
   LineSegments,
   Matrix4,
+  Ray,
   SphereGeometry,
   Vector3,
   type PerspectiveCamera,
@@ -16,6 +17,10 @@ import { neurons, offsets } from './layout'
 import { housing, wireMaterial } from './materials'
 import { strongest, type Actor } from './inference'
 import type { Point } from '../simulation/environment'
+
+function displayedRadius(radius: number, power: number, highlighted: boolean) {
+  return radius * (1 + 0.1 * Math.abs(power)) * (highlighted ? 1.12 : 1)
+}
 
 // Each layer's 95th absolute weight percentile anchors a symmetric, bounded
 // visual scale. Calculate once on selection, never transform inference data.
@@ -36,11 +41,25 @@ function paths(actor: Actor) {
   })
 }
 
+// All outgoing contributions share one activation, so weight magnitude
+// preserves their ranking even for a currently silent source.
+function outgoing(actor: Actor, id: number) {
+  const neuron = neurons[id]
+  if (!neuron || neuron.layer === sizes.length - 1) return []
+  const { layer, index } = neuron
+  const { weights } = actor.layers[layer]
+  const weight = (j: number) => Math.abs(weights[j * sizes[layer] + index])
+  return Array.from({ length: sizes[layer + 1] }, (_, j) => j)
+    .sort((a, b) => weight(b) - weight(a))
+    .slice(0, view.incoming)
+    .map((j) => offsets[layer + 1] + j)
+}
+
 export function networkRenderer(initial: Actor) {
   const group = new Group()
   const geometry = new SphereGeometry(1, 32, 24)
-  const distant = new SphereGeometry(1, 16, 12)
-  const powers = new InstancedBufferAttribute(new Float32Array(neurons.length), 1).setUsage(
+  const distant = new SphereGeometry(1, 24, 16)
+  const powers = new InstancedBufferAttribute(new Float32Array(neurons.length * 2), 2).setUsage(
     DynamicDrawUsage,
   )
   geometry.setAttribute('power', powers)
@@ -50,25 +69,27 @@ export function networkRenderer(initial: Actor) {
   bodies.frustumCulled = false
   const positions = neurons.map(() => new Vector3())
   const matrix = new Matrix4(),
-    projected = new Vector3()
+    ray = new Ray()
   let actor = initial
   let incoming = paths(actor)
   const scratch = new Int16Array(view.incoming)
   const wires = new BufferGeometry()
-  // Reserve one segment for inspecting a quiet input whose paths are all
-  // below the normal contribution cutoff.
+  // Hover can reveal outgoing weights outside the normal contribution cutoff.
+  const segments = (incoming.length + 1) * view.incoming
   const attribute = () =>
-    new BufferAttribute(new Float32Array((incoming.length * view.incoming + 1) * 6), 3).setUsage(
-      DynamicDrawUsage,
-    )
+    new BufferAttribute(new Float32Array(segments * 6), 3).setUsage(DynamicDrawUsage)
   const vertices = attribute(),
     signals = attribute()
   wires.setAttribute('position', vertices)
   wires.setAttribute('signal', signals)
   const lines = new LineSegments(wires, wireMaterial())
+  // Wires show through the glass, while the opaque sockets cover their ends.
+  lines.renderOrder = -1
   lines.frustumCulled = false
   group.add(bodies, lines)
   let lastSelection = -1
+  let previousHover = -1
+  let destinations: number[] = []
   const related = new Set<number>()
   function update(
     camera: PerspectiveCamera,
@@ -76,7 +97,6 @@ export function networkRenderer(initial: Actor) {
     dt: number,
     selectedActor: Actor,
     highlight: number,
-    inspect: (hit: number) => number,
     cursor?: Point,
   ) {
     bodies.geometry = Math.abs(camera.position.x) > 22 ? distant : geometry
@@ -88,10 +108,23 @@ export function networkRenderer(initial: Actor) {
     const refresh = changed || actor.revision !== lastSelection
     lastSelection = actor.revision
     let hovered = -1,
-      nearest = Infinity
+      nearest = Infinity,
+      nearby = -1,
+      closestGap = Infinity
+    if (cursor) {
+      ray.origin.copy(camera.position)
+      ray.direction.set(cursor.x, cursor.y, 0.5).unproject(camera).sub(ray.origin).normalize()
+    }
+    const pixel = 2 / (innerHeight * camera.projectionMatrix.elements[5])
     const blend = changed || !dt ? 1 : 1 - Math.exp(-dt * 10)
     for (let i = 0; i < neurons.length; i++) {
-      const { x, y, z, radius } = neurons[i]
+      const { x, y, z, radius, layer, index } = neurons[i]
+      const value = actor.values[layer][index]
+      let target = value
+      if (layer === 3) target = actor.action === index ? 1.85 + value * 0.7 : value * 0.85
+      const power =
+        layer === 3 && refresh ? target : powers.getX(i) + (target - powers.getX(i)) * blend
+      powers.setX(i, power)
       const phase = i * 3.7 + time * (0.83 + 0.72 * Math.abs(Math.sin(i)))
       const point = positions[i].set(
         x + view.drift * Math.cos(phase),
@@ -99,23 +132,26 @@ export function networkRenderer(initial: Actor) {
         z + view.drift * Math.sin(phase + 1),
       )
       if (cursor) {
-        projected.copy(point).project(camera)
         const distance = camera.position.distanceTo(point)
-        const dx = (projected.x - cursor.x) * camera.aspect,
-          dy = projected.y - cursor.y
-        const size = (radius * camera.projectionMatrix.elements[5]) / distance
-        if (
-          Math.abs(projected.z) < 1 &&
-          dx * dx + dy * dy < size * size * 1.65 &&
-          distance < nearest
-        ) {
+        if (distance >= nearest) continue
+        const held = previousHover === i
+        const size = displayedRadius(radius, power, held)
+        const gap = (ray.distanceToPoint(point) - size) / (distance * pixel)
+        if (gap <= 0) {
           hovered = i
           nearest = distance
+        } else if (gap <= (held ? 4 : 2) && gap < closestGap) {
+          // Allow a little drift, but never obscure a direct hit behind this edge.
+          nearby = i
+          closestGap = gap
         }
       }
     }
 
-    hovered = highlight >= 0 ? highlight : inspect(hovered)
+    if (highlight >= 0) hovered = highlight
+    else if (hovered < 0) hovered = nearby
+    if (changed || hovered !== previousHover) destinations = outgoing(actor, hovered)
+    previousHover = hovered
     related.clear()
     let v = 0
     for (let i = 0; i < incoming.length; i++) {
@@ -128,56 +164,40 @@ export function networkRenderer(initial: Actor) {
           b = positions[to]
         vertices.setXYZ(v, a.x, a.y, a.z)
         vertices.setXYZ(v + 1, b.x, b.y, b.z)
-        const highlighted = hovered === from || hovered === to
+        const highlighted = hovered === to || (hovered === from && destinations.includes(to))
         if (highlighted) {
           related.add(from)
           related.add(to)
         }
         const power = Math.tanh(Math.abs(row[source]) / scale)
-        const target = highlighted ? 2.1 : power * (hovered < 0 ? 0.58 : 0.23)
+        const target = power * (hovered < 0 ? 0.58 : 0.23)
         const prior = refresh && power === 0 ? 0 : Math.abs(signals.getY(v))
-        const strength = (prior + (target - prior) * blend) * (weights[source] < 0 ? -1 : 1)
+        const brightness = highlighted ? 2.1 : prior > 1 ? target : prior + (target - prior) * blend
+        const strength = brightness * (weights[source] < 0 ? -1 : 1)
         const phase = row[source] === 0 ? -1 : to * 0.139
         signals.setXYZ(v, 0, strength, phase)
         signals.setXYZ(v + 1, 1, strength, phase)
         v += 2
       }
     }
-    if (hovered >= 0 && hovered < sizes[0] && !related.size) {
-      // For a fixed source, every contribution has the same activation
-      // factor. Rank by |weight|, even if that activation is currently zero.
-      const weights = actor.layers[0].weights
-      let best = 0
-      for (let j = 1; j < sizes[1]; j++) {
-        if (
-          Math.abs(weights[j * sizes[0] + hovered]) > Math.abs(weights[best * sizes[0] + hovered])
-        )
-          best = j
-      }
-      const to = sizes[0] + best
+    for (const to of destinations) {
+      if (related.has(to)) continue
       related.add(to)
+      const { layer, index } = neurons[hovered]
+      const weight = actor.layers[layer].weights[neurons[to].index * sizes[layer] + index]
       const a = positions[hovered],
         b = positions[to]
       vertices.setXYZ(v, a.x, a.y, a.z)
       vertices.setXYZ(v + 1, b.x, b.y, b.z)
-      const sign = weights[best * sizes[0] + hovered] < 0 ? -1 : 1
+      const sign = weight < 0 ? -1 : 1
       signals.setXYZ(v, 0, sign * 2, -1)
       signals.setXYZ(v + 1, 1, sign * 2, -1)
       v += 2
     }
     wires.setDrawRange(0, v)
     for (let i = 0; i < neurons.length; i++) {
-      const { layer, index, radius } = neurons[i]
-      const value = actor.values[layer][index]
-      let target = value
-      if (layer === 3) target = actor.action === index ? 1.85 + value * 0.7 : value * 0.85
-      if (i === hovered || related.has(i))
-        target = (value < 0 ? -1 : 1) * (i === hovered ? 2.5 : 1.4)
-      // The selected output and its travelling signal change on the same frame.
-      const power =
-        layer === 3 && refresh ? target : powers.getX(i) + (target - powers.getX(i)) * blend
-      powers.setX(i, power)
-      const s = radius * (1 + 0.1 * Math.abs(power))
+      powers.setY(i, i === hovered ? 2 : related.has(i) ? 1 : 0)
+      const s = displayedRadius(neurons[i].radius, powers.getX(i), i === hovered)
       bodies.setMatrixAt(i, matrix.makeScale(s, s, s).setPosition(positions[i]))
     }
     bodies.instanceMatrix.needsUpdate =

@@ -17,7 +17,8 @@ export function LanguageSwitcher({ current }: { current: Page }) {
         const next = event.currentTarget.value
         if (!isLanguage(next) || next === i18n.language) return
         rememberLanguage(next)
-        window.location.assign(pageUrl(current, next))
+        const fragment = current === 'Home' ? location.hash || '' : ''
+        window.location.assign(pageUrl(current, next) + fragment)
       }}
     >
       {languages.map((language) => (

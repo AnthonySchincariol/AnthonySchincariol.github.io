@@ -85,7 +85,7 @@ function Algorithm({ control: c }: { control: Experience }) {
   )
 }
 
-function BoardPanel({ expanded = false }: { expanded?: boolean }) {
+function ExpandedBoard() {
   const { t } = useTranslation('Home')
   return (
     <div className="board-panel">
@@ -99,7 +99,7 @@ function BoardPanel({ expanded = false }: { expanded?: boolean }) {
           <div key={i} data-unit="">
             <span>{i === 2 ? t('enemy') : t('agent', { number: i + 1 })}</span>
             <b />
-            {expanded && i !== 2 && <small />}
+            {i !== 2 && <small />}
           </div>
         ))}
       </div>
@@ -112,7 +112,7 @@ export function Simulation({ control: c }: { control: Experience }) {
   return (
     <div className="demo-shell wrap">
       <div className="inline-demo live-only">
-        <BoardPanel />
+        <Board />
         <Pathways />
       </div>
       <div className="copy">
@@ -127,8 +127,23 @@ export function Simulation({ control: c }: { control: Experience }) {
           {c.hasIPPO && <p>{t('compare')}</p>}
           <div className="demo-tools">
             <Algorithm control={c} />
-            <button className="more" onClick={() => c.expand(true)}>
-              {t('inspect')} <span aria-hidden="true">↗</span>
+            <button
+              className="expand-simulation"
+              aria-haspopup="dialog"
+              onClick={() => c.expand(true)}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                aria-hidden="true"
+              >
+                <path d="M2 8V2H8 M12 2H18V8 M18 12V18H12 M8 18H2V12" />
+              </svg>
+              {t('expand')}
             </button>
           </div>
         </div>
@@ -166,7 +181,7 @@ export function Inspector({ control: c }: { control: Experience }) {
         </button>
       </div>
       <div className="inspect-body">
-        <BoardPanel expanded />
+        <ExpandedBoard />
         <div className="decision">
           <div className="inspect-network" role="img" aria-label={t('actor')} />
           <p>{t('legend')}</p>
