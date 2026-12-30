@@ -1,0 +1,22 @@
+{
+  "title": "Neuron study",
+  "design": "Neuron design",
+  "visibility": "Connection visibility",
+  "original": "Original",
+  "frosted": "Frosted glass",
+  "graphite": "Faceted graphite",
+  "matte": "Matte sphere",
+  "cube": "Rounded cube",
+  "smoky": "Faceted smoky glass",
+  "balanced": "Balanced",
+  "emphasized": "Emphasized",
+  "brightness": "Activation brightness",
+  "ambient": "Ambient light",
+  "edge": "Edge light",
+  "roughness": "Roughness",
+  "metalness": "Metalness",
+  "transmission": "Simulated transmission",
+  "facets": "Facet definition",
+  "reset": "Reset material",
+  "hide": "Hide panel"
+}

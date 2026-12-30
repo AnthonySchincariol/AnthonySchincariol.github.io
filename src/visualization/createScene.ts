@@ -17,6 +17,7 @@ import { Playback } from './simulation/playback'
 import { simulationRenderer, contactPaths } from './simulation/simulationRenderer'
 import { readout } from './readout'
 import type { Algorithm, Models } from './network/models'
+import type { Lab } from './experiment/lab'
 export { loadModels } from './network/models'
 
 export function createScene(
@@ -24,14 +25,17 @@ export function createScene(
   context: WebGL2RenderingContext,
   models: Models,
   fail: () => void,
+  lab?: Lab,
 ) {
   const canvas = context.canvas as HTMLCanvasElement
   const renderer = new WebGLRenderer({ canvas, context, antialias: true, alpha: false })
   const scene = new Scene()
   scene.background = new Color(view.background)
   const camera = new PerspectiveCamera(40, 1, 0.065, 160)
-  const world = new Playback(models)
-  const network = networkRenderer(world.actor)
+  const world = new Playback(models, lab?.random)
+  // Freeze midway along the first real action path for repeatable comparisons.
+  if (lab?.frozen) for (let i = 0; i < 4; i++) world.update(0.09)
+  const network = networkRenderer(world.actor, lab)
   scene.add(network.group)
   const events = new AbortController()
   const { signal } = events
@@ -56,7 +60,7 @@ export function createScene(
   let labelY = 0
   let frame = 0,
     last = 0,
-    paused = false,
+    paused = lab?.frozen ?? false,
     interactive = false,
     time = 0,
     y = 0,
@@ -223,6 +227,7 @@ export function createScene(
     history.replaceState({ ...state, homeProgress: scrollY / innerHeight }, '')
   }
   function expand(open: boolean) {
+    lab?.move(open ? modal : document.body)
     if (open) {
       modal.showModal()
       expanded.append(canvas)
@@ -261,6 +266,7 @@ export function createScene(
     if (current && root.isConnected) current.node.scrollIntoView()
   }
   try {
+    if (network.setDesign) lab?.mount(network.setDesign, schedule, signal)
     main.append(canvas)
     const visible = stages.find((s) => {
       const rect = s.node.getBoundingClientRect()

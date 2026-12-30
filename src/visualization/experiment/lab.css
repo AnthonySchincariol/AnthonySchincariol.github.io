@@ -1,0 +1,63 @@
+.neuron-lab {
+  position: fixed;
+  z-index: 30;
+  top: min(12vh, 110px);
+  right: 2vw;
+  width: 300px;
+  max-height: 84vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #0d1319f7;
+  border: 1px solid #37434d;
+  border-radius: 12px;
+  padding: 16px 20px 20px;
+  box-shadow: 0 16px 64px #0009;
+  font:
+    500 13px/1.4 system-ui,
+    sans-serif;
+  color: #c0cfdf;
+  color-scheme: dark;
+  accent-color: #86dfe3;
+}
+.neuron-lab div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: white;
+  font-size: 16px;
+}
+.neuron-lab label {
+  display: block;
+  margin-top: 14px;
+}
+.neuron-lab span {
+  float: right;
+  font-variant-numeric: tabular-nums;
+  color: #86dfe3;
+}
+.neuron-lab :is(input, select) {
+  display: block;
+  width: 100%;
+  margin: 5px 0 0;
+}
+.neuron-lab :is(select, button) {
+  cursor: pointer;
+  border-radius: 5px;
+  border: 1px solid #37434d;
+  background: #151f28;
+  font: inherit;
+  color: white;
+  padding: 7px;
+}
+.neuron-lab div button {
+  font-size: 22px;
+  padding: 0 9px;
+}
+.neuron-lab > button {
+  margin-top: 16px;
+  width: 100%;
+  color: #98e1e5;
+}
+.neuron-lab :is(button, select):hover {
+  border-color: #86dfe3;
+}

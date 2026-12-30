@@ -12,6 +12,14 @@ Use Node 24 and `npm run dev` after the normal npm setup. Use localhost or HTTPS
 - `network/networkRenderer.ts` colours edges by weight sign. It uses `tanh(abs(input × weight) / p95(abs(layer weights)))` for visual strength and retains three incoming contributions per destination with 14% hysteresis. A quiet input can reveal a connecting weight on inspection. Inference always uses every original weight.
 - `createScene.ts` owns the shared scene, playback and animation frame. Inspection moves the canvas into a native dialog. The optional pointer mode chooses among legal enemy moves and leaves attacks unchanged. Closing the dialog restores autonomous control.
 
+## Comparing neurons locally
+
+On the Vite development server, press **N** from the live homepage to open the neuron controls. Use the close button or Escape inside the panel to hide it. The panel also works inside the expanded simulation. The shortcut leaves form inputs and editable text alone. Material settings persist separately for each design until reload. Reset material restores only the current design and leaves connection visibility alone.
+
+Open `/?compare=1&neuron=graphite&connections=balanced` for a repeatable paused view. The supported values are `original`, `frosted`, `graphite`, `matte`, `cube` and `smoky` for `neuron` and `original`, `balanced` and `emphasized` for `connections`. Both default to `original`. Omit `compare` for ordinary random live playback. Production builds ignore these parameters and omit the panel and experimental materials.
+
+Comparison mode supplies the same draws through the existing Playback constructor. It pauses 360 ms into the first MAPPO decision for Agent 1. Scroll or switch materials in place to keep the same state. Resume to run the scenario. The experimental shader uses the signed activity for colour and raises its absolute magnitude to 0.78 for brightness. Output colour uses softmax probability directly, with extra emphasis for the sampled action. The glass approximates light diffusion in one opaque pass. Travelling pulses illustrate propagation on a stretched timescale and do not measure inference latency.
+
 ## Rebuilding assets offline
 
 Ordinary builds and regression tests use the existing files. Only regenerate from trusted local sources and checkpoints approved for public use. Keep the Python project and original checkpoints outside the site. Set `REFERENCE_ROOT` to the directory containing `environment/` and `MAPPO_PT` and `IPPO_PT` to the corresponding paired checkpoints.

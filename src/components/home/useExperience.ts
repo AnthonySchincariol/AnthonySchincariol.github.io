@@ -42,11 +42,18 @@ export function useExperience(ref: RefObject<HTMLDivElement | null>) {
           if (!context) return
           const { createScene, loadModels } = await import('../../visualization/createScene')
           if (signal.aborted) return
-          const models = await loadModels(signal)
+          const [models, lab] = await Promise.all([
+            loadModels(signal),
+            import.meta.env.DEV
+              ? import('../../visualization/experiment/lab').then(({ createLab }) =>
+                  createLab(location.search),
+                )
+              : undefined,
+          ])
           if (signal.aborted) return
-          scene.current = createScene(root, context, models, fail)
+          scene.current = createScene(root, context, models, fail, lab)
           setHasIPPO(Boolean(models.IPPO))
-          setControls(initial)
+          setControls(lab?.frozen ? { ...initial, paused: true } : initial)
         })
         .catch(fail)
     }

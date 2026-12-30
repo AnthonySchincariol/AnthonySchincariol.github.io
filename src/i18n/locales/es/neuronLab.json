@@ -1,0 +1,22 @@
+{
+  "title": "Estudio de neuronas",
+  "design": "Diseño de la neurona",
+  "visibility": "Visibilidad de las conexiones",
+  "original": "Original",
+  "frosted": "Vidrio esmerilado",
+  "graphite": "Grafito facetado",
+  "matte": "Esfera mate",
+  "cube": "Cubo redondeado",
+  "smoky": "Vidrio ahumado facetado",
+  "balanced": "Equilibrada",
+  "emphasized": "Realzada",
+  "brightness": "Brillo de la activación",
+  "ambient": "Luz ambiental",
+  "edge": "Iluminación de bordes",
+  "roughness": "Rugosidad",
+  "metalness": "Aspecto metálico",
+  "transmission": "Transmisión simulada",
+  "facets": "Definición de las facetas",
+  "reset": "Restablecer material",
+  "hide": "Ocultar panel"
+}

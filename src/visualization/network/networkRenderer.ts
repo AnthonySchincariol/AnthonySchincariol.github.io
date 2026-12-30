@@ -17,6 +17,7 @@ import { neurons, offsets } from './layout'
 import { housing, wireMaterial } from './materials'
 import { strongest, type Actor } from './inference'
 import type { Point } from '../simulation/environment'
+import type { Lab } from '../experiment/lab'
 
 function displayedRadius(radius: number, power: number, highlighted: boolean) {
   return radius * (1 + 0.1 * Math.abs(power)) * (highlighted ? 1.12 : 1)
@@ -55,7 +56,7 @@ function outgoing(actor: Actor, id: number) {
     .map((j) => offsets[layer + 1] + j)
 }
 
-export function networkRenderer(initial: Actor) {
+export function networkRenderer(initial: Actor, lab?: Lab) {
   const group = new Group()
   const geometry = new SphereGeometry(1, 32, 24)
   const distant = new SphereGeometry(1, 24, 16)
@@ -83,6 +84,7 @@ export function networkRenderer(initial: Actor) {
   wires.setAttribute('position', vertices)
   wires.setAttribute('signal', signals)
   const lines = new LineSegments(wires, wireMaterial())
+  const variants = lab?.variants(bodies, distant, lines.material)
   // Wires show through the glass, while the opaque sockets cover their ends.
   lines.renderOrder = -1
   lines.frustumCulled = false
@@ -99,7 +101,9 @@ export function networkRenderer(initial: Actor) {
     highlight: number,
     cursor?: Point,
   ) {
-    bodies.geometry = Math.abs(camera.position.x) > 22 ? distant : geometry
+    const far = Math.abs(camera.position.x) > 22
+    if (variants) variants.update(selectedActor, far)
+    else bodies.geometry = far ? distant : geometry
     const changed = selectedActor !== actor
     if (changed) {
       actor = selectedActor
@@ -212,7 +216,9 @@ export function networkRenderer(initial: Actor) {
     group,
     positions,
     update,
+    setDesign: variants?.set,
     dispose: () => {
+      variants?.dispose()
       if (bodies.geometry === geometry) distant.dispose()
       else geometry.dispose()
     },

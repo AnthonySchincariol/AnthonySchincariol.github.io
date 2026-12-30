@@ -672,3 +672,15 @@ test('progress fills continuously and manual scrolling cancels a long jump', asy
   await page.waitForTimeout(300)
   expect(await page.evaluate(() => scrollY / innerHeight)).toBeCloseTo(0.37, 2)
 })
+
+test('production ignores neuron comparison URLs and the development shortcut', async ({
+  page,
+}, info) => {
+  await page.goto('./?neuron=smoky&connections=emphasized&compare=1')
+  if (info.project.name === 'desktop') {
+    await expect(page.locator('.home[data-live] canvas')).toBeVisible()
+    await expect(page.locator('.motion')).toHaveAccessibleName('Pause motion')
+  } else await staticHome(page)
+  await page.keyboard.press('n')
+  await expect(page.locator('.neuron-lab')).toHaveCount(0)
+})

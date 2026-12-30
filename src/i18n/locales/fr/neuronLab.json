@@ -1,0 +1,22 @@
+{
+  "title": "Étude des neurones",
+  "design": "Forme du neurone",
+  "visibility": "Visibilité des connexions",
+  "original": "Version originale",
+  "frosted": "Verre dépoli",
+  "graphite": "Graphite à facettes",
+  "matte": "Sphère mate",
+  "cube": "Cube arrondi",
+  "smoky": "Verre fumé à facettes",
+  "balanced": "Équilibrée",
+  "emphasized": "Accentée",
+  "brightness": "Luminosité de l’activation",
+  "ambient": "Lumière ambiante",
+  "edge": "Éclairage des contours",
+  "roughness": "Rugosité",
+  "metalness": "Aspect métallique",
+  "transmission": "Transmission simulée",
+  "facets": "Définition des facettes",
+  "reset": "Réinitialiser le matériau",
+  "hide": "Masquer le panneau"
+}

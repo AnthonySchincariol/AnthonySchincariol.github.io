@@ -118,6 +118,7 @@ export function wireMaterial() {
     depthWrite: false,
     uniforms: {
       time: { value: 0 },
+      visibility: { value: 0 },
       silver: { value: new Color(view.silver) },
       cyan: { value: new Color(view.signal) },
     },
@@ -133,7 +134,7 @@ export function wireMaterial() {
       }
     `,
     fragmentShader: `
-      uniform float time;
+      uniform float time, visibility;
       uniform vec3 silver,cyan;
       varying vec3 data;
       varying float depth;
@@ -141,6 +142,19 @@ export function wireMaterial() {
         float strength=abs(data.y);
         float pulse=data.z<0.?0.:pow(max(0.,cos(6.283*(data.x*.82+data.z-time*.7))),28.);
         float alpha=(.019+strength*(.215+.62*pulse))*smoothstep(.6,3.,depth);
+        ${
+          import.meta.env.DEV
+            ? `
+        if (visibility > 0.) {
+          // Strength already encodes |source × weight| relative to its layer.
+          // Leave silent paths quiet and attenuate the far side of dense layers.
+          float nearSide = 1.-smoothstep(8.,82.,depth);
+          float gain = mix(.32,.87,nearSide)*smoothstep(.04,.54,strength);
+          alpha *= 1.+visibility*gain;
+          if (strength > 1.) alpha = min(alpha,.91);
+        }`
+            : ''
+        }
         vec3 tint=data.y<0.?silver:cyan;
         gl_FragColor=vec4(tint,alpha);
         #include <colorspace_fragment>
