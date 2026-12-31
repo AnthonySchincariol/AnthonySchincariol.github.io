@@ -8,13 +8,14 @@ import {
   LineSegments,
   Matrix4,
   Ray,
-  SphereGeometry,
+  PlaneGeometry,
   Vector3,
   type PerspectiveCamera,
 } from 'three'
 import { sizes, view } from '../config'
 import { neurons, offsets } from './layout'
-import { housing, wireMaterial } from './materials'
+import { fibres } from './fibres'
+import { glassMaterial, wireMaterial } from './materials'
 import { strongest, type Actor } from './inference'
 import type { Point } from '../simulation/environment'
 
@@ -57,14 +58,17 @@ function outgoing(actor: Actor, id: number) {
 
 export function networkRenderer(initial: Actor) {
   const group = new Group()
-  const geometry = new SphereGeometry(1, 32, 24)
-  const distant = new SphereGeometry(1, 24, 16)
-  const powers = new InstancedBufferAttribute(new Float32Array(neurons.length * 2), 2).setUsage(
+  const geometry = new PlaneGeometry(2, 2)
+  const strands = fibres()
+  const sizing = new Float32Array(neurons.length)
+  const sources = new Int16Array(neurons.length)
+  const targets = new Int16Array(neurons.length)
+  const strongestOutput = new Float32Array(neurons.length)
+  const powers = new InstancedBufferAttribute(new Float32Array(neurons.length * 3), 3).setUsage(
     DynamicDrawUsage,
   )
   geometry.setAttribute('power', powers)
-  distant.setAttribute('power', powers)
-  const bodies = new InstancedMesh(geometry, housing(), neurons.length)
+  const bodies = new InstancedMesh(geometry, glassMaterial(), neurons.length)
   bodies.instanceMatrix.setUsage(DynamicDrawUsage)
   bodies.frustumCulled = false
   const positions = neurons.map(() => new Vector3())
@@ -83,10 +87,10 @@ export function networkRenderer(initial: Actor) {
   wires.setAttribute('position', vertices)
   wires.setAttribute('signal', signals)
   const lines = new LineSegments(wires, wireMaterial())
-  // Wires show through the glass, while the opaque sockets cover their ends.
+  // Draw the connections behind the glass and the internal fibres through it.
   lines.renderOrder = -1
   lines.frustumCulled = false
-  group.add(bodies, lines)
+  group.add(bodies, lines, strands.mesh)
   let lastSelection = -1
   let previousHover = -1
   let destinations: number[] = []
@@ -98,8 +102,9 @@ export function networkRenderer(initial: Actor) {
     selectedActor: Actor,
     highlight: number,
     cursor?: Point,
+    decisionPhase = 1,
+    height = innerHeight,
   ) {
-    bodies.geometry = Math.abs(camera.position.x) > 22 ? distant : geometry
     const changed = selectedActor !== actor
     if (changed) {
       actor = selectedActor
@@ -122,9 +127,8 @@ export function networkRenderer(initial: Actor) {
       const value = actor.values[layer][index]
       let target = value
       if (layer === 3) target = actor.action === index ? 1.85 + value * 0.7 : value * 0.85
-      const power =
-        layer === 3 && refresh ? target : powers.getX(i) + (target - powers.getX(i)) * blend
-      powers.setX(i, power)
+      const power = layer === 3 && refresh ? target : sizing[i] + (target - sizing[i]) * blend
+      sizing[i] = power
       const phase = i * 3.7 + time * (0.83 + 0.72 * Math.abs(Math.sin(i)))
       const point = positions[i].set(
         x + view.drift * Math.cos(phase),
@@ -153,6 +157,11 @@ export function networkRenderer(initial: Actor) {
     if (changed || hovered !== previousHover) destinations = outgoing(actor, hovered)
     previousHover = hovered
     related.clear()
+    if (refresh) {
+      sources.fill(-1)
+      targets.fill(-1)
+      strongestOutput.fill(0)
+    }
     let v = 0
     for (let i = 0; i < incoming.length; i++) {
       const { row, selected, offset, weights, scale } = incoming[i]
@@ -160,6 +169,15 @@ export function networkRenderer(initial: Actor) {
       const to = i + sizes[0]
       for (const source of selected) {
         const from = offset + source
+        if (refresh) {
+          // Align the two polar fibres with real, non-silent displayed edges.
+          const magnitude = Math.abs(row[source])
+          if (sources[to] === -1 && magnitude > 0) sources[to] = from
+          if (magnitude > strongestOutput[from]) {
+            strongestOutput[from] = magnitude
+            targets[from] = to
+          }
+        }
         const a = positions[from],
           b = positions[to]
         vertices.setXYZ(v, a.x, a.y, a.z)
@@ -195,11 +213,17 @@ export function networkRenderer(initial: Actor) {
       v += 2
     }
     wires.setDrawRange(0, v)
+    strands.start(height, decisionPhase)
     for (let i = 0; i < neurons.length; i++) {
-      powers.setY(i, i === hovered ? 2 : related.has(i) ? 1 : 0)
-      const s = displayedRadius(neurons[i].radius, powers.getX(i), i === hovered)
+      const { layer, index, radius } = neurons[i]
+      const value = actor.values[layer][index]
+      const selected = layer === 3 && actor.action === index
+      powers.setXYZ(i, value, i === hovered ? 2 : related.has(i) ? 1 : 0, selected ? 1 : 0)
+      const s = displayedRadius(radius, sizing[i], i === hovered)
       bodies.setMatrixAt(i, matrix.makeScale(s, s, s).setPosition(positions[i]))
+      strands.add(camera, i, positions[i], s, value, positions[sources[i]], positions[targets[i]])
     }
+    strands.finish()
     bodies.instanceMatrix.needsUpdate =
       powers.needsUpdate =
       vertices.needsUpdate =
@@ -212,9 +236,5 @@ export function networkRenderer(initial: Actor) {
     group,
     positions,
     update,
-    dispose: () => {
-      if (bodies.geometry === geometry) distant.dispose()
-      else geometry.dispose()
-    },
   }
 }

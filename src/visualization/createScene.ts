@@ -10,7 +10,7 @@ import {
 } from 'three'
 import { offsets } from './network/layout'
 import { cameraAt, inspectionCamera, navigationPath, progress } from './camera'
-import { clamp, smooth, view } from './config'
+import { clamp, RenderBudget, smooth, view } from './config'
 import { pointerController } from './interaction'
 import { networkRenderer } from './network/networkRenderer'
 import { Playback } from './simulation/playback'
@@ -29,6 +29,7 @@ export function createScene(
 ) {
   const canvas = context.canvas as HTMLCanvasElement
   const renderer = new WebGLRenderer({ canvas, context, antialias: true, alpha: false })
+  const budget = new RenderBudget()
   const scene = new Scene()
   scene.background = new Color(view.background)
   const camera = new PerspectiveCamera(40, 1, 0.065, 160)
@@ -81,6 +82,7 @@ export function createScene(
     if (stopped || document.hidden) return
     const dt = last && !paused ? Math.min(0.1, Math.max(0, (now - last) / 1000)) : 0
     last = now
+    if (budget.observe(dt) && canvas.width * canvas.height > view.reducedPixels) sizeBuffer()
     const navigating = !!advance
     advance?.(now)
     const inspecting = modal.open
@@ -93,7 +95,8 @@ export function createScene(
       main.style.opacity = String(brightness)
     }
     // Keep the last real decision during withdrawal. No hidden episodes.
-    if (inspecting || y < view.demoEnd + 0.21) world.update(dt)
+    const playing = inspecting || y < view.demoEnd + 0.21
+    if (playing) world.update(dt)
     if (finished !== (world.state.result !== 'running')) {
       finished = world.state.result !== 'running'
       onFinished(finished)
@@ -115,6 +118,8 @@ export function createScene(
       world.actor,
       ending && route >= 0 ? pins[route] : -1,
       cursor,
+      playing && !finished ? world.phase : 1,
+      Math.min(canvasHeight, canvas.height),
     )
     pointer.dwell.update(cursor ? hit : -1, now)
     if (inspecting || demo) {
@@ -206,6 +211,18 @@ export function createScene(
     advance = undefined
     onScroll()
   }
+  let canvasHeight = innerHeight
+  function sizeBuffer() {
+    const slot = modal.open ? expanded : main
+    const width = slot.clientWidth
+    canvasHeight = slot.clientHeight
+    camera.aspect = width / canvasHeight
+    renderer.setDrawingBufferSize(
+      width,
+      canvasHeight,
+      budget.ratio(width, canvasHeight, devicePixelRatio),
+    )
+  }
   // Keep the same reading position when the desktop window changes height.
   let viewportHeight = innerHeight
   function resize() {
@@ -213,12 +230,7 @@ export function createScene(
       viewportHeight = innerHeight
       window.scrollTo(0, y * innerHeight)
     }
-    const slot = modal.open ? expanded : main
-    const width = slot.clientWidth,
-      height = slot.clientHeight
-    camera.aspect = width / height
-    renderer.setPixelRatio(Math.min(devicePixelRatio, view.pixelRatio))
-    renderer.setSize(width, height, false)
+    sizeBuffer()
     onScroll()
   }
   function visibility() {
@@ -262,7 +274,6 @@ export function createScene(
     fade?.cancel()
     modal.inert = false
     if (modal.open) modal.close()
-    network.dispose()
     const resources = new Set<{ dispose: () => void }>()
     scene.traverse((object) => {
       if (object instanceof InstancedMesh) resources.add(object)
