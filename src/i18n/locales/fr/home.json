@@ -55,7 +55,7 @@
   "environments": {
     "enemy-movement": "Deux agents affrontent un ennemi mobile sur une grille sans obstacles. Les trois positions de départ sont aléatoires.",
     "walls": "Cinq murs placés au hasard bloquent les agents et l’ennemi. Toutes les cases libres restent accessibles.",
-    "pressure-plates": "Les agents doivent occuper les deux plaques vertes en y arrivant à trois tours d’écart ou moins. Le bouclier violet tombe et les dégâts doublent pour le reste du combat."
+    "pressure-plates": "Quand les deux agents occupent chacun une plaque verte en même temps, le bouclier violet tombe. L’ennemi subit le double des dégâts pour le reste du combat."
   },
   "shieldOn": "Bouclier actif",
   "shieldOff": "Dégâts doublés",

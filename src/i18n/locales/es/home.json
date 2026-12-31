@@ -55,7 +55,7 @@
   "environments": {
     "enemy-movement": "Dos agentes se enfrentan a un enemigo móvil en una cuadrícula sin obstáculos. Los tres empiezan en posiciones aleatorias.",
     "walls": "Cinco muros colocados al azar bloquean el paso a los agentes y al enemigo. Siempre hay un camino entre las casillas libres.",
-    "pressure-plates": "Los agentes deben ocupar las dos placas verdes con una diferencia máxima de tres turnos. Así se rompe el escudo violeta y el daño se duplica durante el resto del combate."
+    "pressure-plates": "Cuando los dos agentes pisan a la vez una placa verde cada uno, el escudo violeta se rompe. El enemigo recibe el doble de daño durante el resto del combate."
   },
   "shieldOn": "Escudo activo",
   "shieldOff": "Daño doble",

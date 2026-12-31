@@ -286,26 +286,33 @@ it('blocks wall cells for agents and both enemy modes while keeping facing and l
   }
 })
 
-it('requires simultaneous occupancy within three turns, then deals permanent, capped double damage', () => {
-  const state = spawn(() => 0)
+it('keeps the shield up when one agent leaves as the other steps onto its plate', () => {
+  const state = spawn(() => 0, plates)
   state.plates = [
     { x: 0, y: 1 },
     { x: 1, y: 1 },
   ]
-  state.shielded = true
+  const first = step(state, [3, 4], 0)
+  const second = step(first, [0, 3], 0)
+  expect(second.shielded).toBe(true)
+  expect(step(second, [3, 4], 0).shielded).toBe(false)
+})
+
+it('drops the shield after a long wait on one plate and keeps double damage after leaving', () => {
+  const state = spawn(() => 0, plates)
+  state.plates = [
+    { x: 0, y: 1 },
+    { x: 1, y: 1 },
+  ]
   state.enemy = { x: 2, y: 1, hp: 20 }
   expect(observe(state, 0)[8]).toBe(1)
   expect(observe(state, 0)[84 + 17]).toBe(1)
   let waiting = step(state, [3, 6], 0)
   expect(waiting.enemy.hp).toBe(19)
-  expect(state.plates[0].pressedAt).toBeUndefined()
-  expect(waiting.plates![0].pressedAt).toBe(1)
-  for (let i = 0; i < 2; i++) waiting = step(waiting, [4, 4], 0)
-  const tooLate = step(step(waiting, [4, 4], 0), [4, 3], 0)
-  expect(tooLate.shielded).toBe(true)
-  const released = step(tooLate, [0, 4], 0)
-  expect(released.plates![0].pressedAt).toBeUndefined()
-  expect(step(released, [3, 4], 0).shielded).toBe(false)
+  for (let i = 0; i < 4; i++) {
+    waiting = step(waiting, [4, 4], 0)
+    expect(waiting.shielded).toBe(true)
+  }
   const active = step(waiting, [4, 3], 0)
   expect(active.shielded).toBe(false)
   expect(observe(active, 1)[8]).toBe(0)

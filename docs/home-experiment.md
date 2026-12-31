@@ -1,4 +1,4 @@
-# Dark Precision Engineering V2
+# Dark Precision Engineering Style 3D Scrolling Background
 
 The homepage adapts a project. MAPPO and IPPO each have two independently parameterized actors. The browser runs both actors in the selected pair locally. The inspected actor drives the cyan agent. Sampling a single episode cannot establish which training algorithm performs better.
 
@@ -12,7 +12,7 @@ Both views share one board and one environment selector. Each selection loads an
 | --- | --- | --- |
 | 1 | `enemy-movement` | The agents and enemy spawn on distinct random cells of an open grid. |
 | 2 | `walls` | Five sections of two to six cells block agents and the enemy. Each section may turn once. A flood fill keeps all open cells connected. |
-| 3 | `pressure-plates` | One plate spawns within six orthogonal steps of each agent. Both plates must be occupied, with the presses starting at most three turns apart. The shield then stays down and hits deal two damage instead of one. |
+| 3 | `pressure-plates` | One plate spawns within six orthogonal steps of each agent. An agent can wait on a plate for any number of turns. As soon as the agents occupy both plates at once, the shield drops permanently and each hit deals double damage. |
 
 The supplied plate environment sets the spawn distance to six. Its IPPO checkpoint records four and its MAPPO checkpoint omits the distance. Both algorithms play the supplied six-tile setting so they can replay the same scenario. Their training revisions may differ.
 
@@ -24,37 +24,9 @@ The supplied plate environment sets the spawn distance to six. Its IPPO checkpoi
 - The canvas has a 3.32 megapixel limit. If frame intervals persistently exceed 25 ms, the scene drops to a 0.92 megapixel limit for the rest of that visit. This keeps the HTML, camera and simulation at their original dimensions and timing. The static SVG uses a simplified eight-strand illustration.
 - `createScene.ts` owns the shared scene, playback and animation frame. Inspection moves the canvas into a native dialog. Pause to advance one step at a time. Restart replays the same scenario, while New scenario regenerates the layout, spawns and random draws. The optional pointer mode chooses among legal enemy moves and leaves attacks unchanged. Closing the dialog restores autonomous control and 1× speed.
 
-## Rebuilding assets offline
-
-The supplied three-folder bundle can be converted using Node 24 and the system `unzip` utility. Pass the parent of `standard/`, `walls/` and `pressure_plates/`, each containing one MAPPO and one IPPO checkpoint.
-
-```sh
-node scripts/export-environments.ts "$ENVIRONMENTS_DIR"
-npm test -- tests/combat.test.ts
-```
-
-The converter verifies the standard tensors against the existing tested binaries. It compares the serialized actor layout and feature order, checks the module, byte order, tensor lengths and finite values, then exports the two additional environments. It reads the tensor storage directly without executing the checkpoint or shipping its training metadata. The extra fixture in `tests/fixtures/environment-logits.jsonl` uses a separate double-precision calculation on the archive tensors. These tests check the new browser actors and board rules without running the external training code.
-
-### Original standard environment and Python fixtures
-
-Ordinary builds and regression tests use the existing files. Only regenerate from trusted local sources and checkpoints approved for public use. Keep the Python project and original checkpoints outside the site. Set `REFERENCE_ROOT` to the directory containing `environment/` and `MAPPO_PT` and `IPPO_PT` to the corresponding paired checkpoints.
-
-```sh
-uv run --locked --with 'torch>=2.6' --with numpy --with gymnasium --with pettingzoo \
-  python -B scripts/export_actors.py "$REFERENCE_ROOT" "$MAPPO_PT" "$IPPO_PT" \
-  --fixtures tests/fixtures/combat.jsonl
-npm test -- tests/combat.test.ts
-```
-
-The temporary uv packages serve offline conversion and reference execution only. Conversion uses restricted CPU loading with `weights_only=True` and a narrow NumPy scalar allowlist. The optional `--fixtures` step imports and executes the trusted external environment. Omit that flag for conversion alone. Use `--output` to stage a public model directory elsewhere for comparison.
-
-**Source discrepancy in the supplied pair exports.** Both checkpoints record the combined SHA-256 `2e3c599ee65c99b084a154b722bb07c28c5c3f781e2ea6ec884f05558e2682bb`. The supplied enemy-movement module followed by the reward profiles file hashes to `a5137ec52cabdd17396ef7e4e327207218fec769f8cc2a1307d948f98df2c5b8`. The command stops on that discrepancy by default. To reproduce this iteration with those reviewed files, append `--allow-source-mismatch` to the Python arguments. The tests establish agreement with this supplied reference. The historical training revision remains unverified.
-
-Each file pair in `public/models/enemy-movement/` contains a manifest and the little-endian float32 tensors for `agent_0` followed by `agent_1`, in layer order with each weight matrix followed by its bias. Only approved model data belongs here. `tests/fixtures/combat.jsonl` records observations, PyTorch outputs, initial states, random draws and intermediate frames outside the public site.
-
 ## Extending the experiment
 
 1. Give each new setting an identifier in `simulation/environment.ts`. Keep shared rules in the same reset, observation and transition functions and enable only the selected features.
-2. Verify the combined source fingerprint, checkpoint module, feature names, action order, activation functions and tensor dimensions. Extend the converter and browser manifest checks together. For a different topology, update network layout, readouts and the static fallback as well.
-3. Export each approved algorithm as an intact pair under `public/models/<environment-id>/`. Pass the matching environment and pair to playback. Keep one selected environment and one renderer active.
+2. Verify the combined source fingerprint, checkpoint module, feature names, action order, activation functions and tensor dimensions. Update the browser manifest checks for the new setting. For a different topology, update network layout, readouts and the static fallback as well.
+3. Store the two trained actors for each approved algorithm as a pair under `public/models/<environment-id>/`. Pass the matching environment and pair to playback. Keep one selected environment and one renderer active.
 4. Generate separate reference fixtures and test both actors, shared-draw sampling, intermediate states, terminal flags and invalid assets. Localize the UI, descriptions and accessible labels in all three locales. Run the quality checks and both deployment-base browser suites before using the new assets.

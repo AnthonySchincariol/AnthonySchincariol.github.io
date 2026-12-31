@@ -55,7 +55,7 @@
   "environments": {
     "enemy-movement": "Two agents face a moving enemy on an open grid. All three start in random positions.",
     "walls": "Five randomly placed walls block the agents and the enemy. A path always connects the open cells.",
-    "pressure-plates": "Both agents must hold the green plates, arriving within three turns of each other. This breaks the purple shield and doubles damage for the rest of the fight."
+    "pressure-plates": "When both agents stand on separate green plates at the same time, the purple shield breaks. The enemy takes double damage for the rest of the fight."
   },
   "shieldOn": "Shield active",
   "shieldOff": "Shield down · 2×",

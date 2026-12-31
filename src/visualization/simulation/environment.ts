@@ -12,7 +12,7 @@ export interface State {
   agents: [Agent, Agent]
   enemy: Point & { hp: number }
   walls?: ReadonlySet<number>
-  plates?: (Point & { pressedAt?: number })[]
+  plates?: Point[]
   shielded?: boolean
   steps: number
   result: 'running' | 'victory' | 'defeat' | 'timeout'
@@ -227,6 +227,10 @@ function enemyTurn({ agents, enemy, steps, walls }: State, uniform: number, targ
   Object.assign(enemy, next)
 }
 
+export function isPlatePressed(state: State, plate: Point) {
+  return state.agents.some((agent) => agent.hp > 0 && distance(agent, plate) === 0)
+}
+
 export function step(
   state: State,
   choices: readonly number[],
@@ -244,14 +248,12 @@ export function step(
     Object.assign(b, pb)
   }
   const next: State = { ...state, agents: [a, b], enemy }
-  if (next.shielded && next.plates) {
-    next.plates = next.plates.map((plate) => {
-      const held = next.agents.some((agent) => agent.hp > 0 && distance(agent, plate) === 0)
-      return { ...plate, pressedAt: held ? (plate.pressedAt ?? next.steps + 1) : undefined }
-    })
-    const [first, second] = next.plates.map((p) => p.pressedAt)
-    if (first !== undefined && second !== undefined && Math.abs(first - second) <= 3)
-      next.shielded = false
+  if (
+    next.shielded &&
+    next.plates?.length === 2 &&
+    next.plates.every((plate) => isPlatePressed(next, plate))
+  ) {
+    next.shielded = false
   }
   next.agents.forEach((agent, i) => {
     if (choices[i] === 5 && agent.hp > 0 && agent.hp < combat.health && agent.heals > 0) {

@@ -1,7 +1,7 @@
 import i18n from '../../i18n'
 import { smooth } from '../config'
 import type { Playback } from './playback'
-import { position, type Point, type State } from './environment'
+import { isPlatePressed, position, type Point, type State } from './environment'
 
 const t = i18n.getFixedT(null, 'Home')
 const actionKeys = ['0', '1', '2', '3', '4', '5', '6'] as const
@@ -111,7 +111,7 @@ function terrain(board: HTMLElement) {
       el.setAttribute('display', plate ? 'inline' : 'none')
       if (!plate) return
       el.setAttribute('transform', `translate(${25 + 50 * plate.x} ${25 + 50 * plate.y})`)
-      el.classList.toggle('pressed', plate.pressedAt !== undefined)
+      el.classList.toggle('pressed', isPlatePressed(state, plate))
       el.classList.toggle('activated', !state.shielded)
     })
     shield.setAttribute('display', state.shielded ? 'inline' : 'none')
