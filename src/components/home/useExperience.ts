@@ -14,6 +14,7 @@ const initial = {
 }
 export function useExperience(ref: RefObject<HTMLDivElement | null>) {
   const scene = useRef<ReturnType<typeof createScene> | undefined>(undefined)
+  const loadingEnvironment = useRef(false)
   const [controls, setControls] = useState(initial)
   const [hasIPPO, setHasIPPO] = useState(false)
   const [environment, setEnvironment] = useState(0)
@@ -30,6 +31,7 @@ export function useExperience(ref: RefObject<HTMLDivElement | null>) {
       loading?.abort()
       scene.current?.dispose()
       scene.current = undefined
+      loadingEnvironment.current = false
     }
     function start() {
       stop()
@@ -76,8 +78,9 @@ export function useExperience(ref: RefObject<HTMLDivElement | null>) {
   }
   async function cycle(direction: -1 | 1) {
     const current = scene.current
-    if (!current || loadState === 'loading') return
+    if (!current || loadingEnvironment.current) return
     const index = (environment + direction + environments.length) % environments.length
+    loadingEnvironment.current = true
     setLoadState('loading')
     try {
       const result = await current.selectEnvironment(environments[index])
@@ -88,6 +91,8 @@ export function useExperience(ref: RefObject<HTMLDivElement | null>) {
       setLoadState('ready')
     } catch {
       if (current === scene.current) setLoadState('error')
+    } finally {
+      if (current === scene.current) loadingEnvironment.current = false
     }
   }
   return {

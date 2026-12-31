@@ -533,7 +533,7 @@ test.describe('interactive desktop', () => {
     baseURL,
   }) => {
     const loads: string[] = []
-    page.on('response', (r) => {
+    page.on('request', (r) => {
       if (r.url().includes('/models/')) loads.push(r.url())
     })
     for (const locale of languages) {
@@ -552,7 +552,11 @@ test.describe('interactive desktop', () => {
       await info.hover()
       await expect(inline.getByRole('tooltip')).toHaveText(t.environments['enemy-movement'])
       const next = inline.getByRole('button', { name: t.nextEnvironment })
-      await next.click()
+      // Activate twice before React can render the loading state.
+      await next.evaluate((button: HTMLButtonElement) => {
+        button.click()
+        button.click()
+      })
       await expect(inline).toContainText(name(2))
       await expect(inline.locator('.walls')).toHaveAttribute('d', /^M/)
       await expect(inline.locator('.shield')).toBeHidden()

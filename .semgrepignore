@@ -1,0 +1,2 @@
+# Override Semgrep's default test exclusions. Git-ignored build output stays excluded.
+.git/

@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
 
+# Serialize validation and deployment together so a slower build cannot overtake a newer one.
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
