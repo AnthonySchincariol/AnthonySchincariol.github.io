@@ -277,7 +277,7 @@ body:has(.home-main) {
   gap: 4px;
 }
 .home .switch button,
-.home .inspect-bottom button {
+.home .playback button {
   min-height: 42px;
   padding: 8px 13px;
   border: 1px solid transparent;
@@ -291,7 +291,7 @@ body:has(.home-main) {
   background: #151e25;
 }
 .home .switch button:hover,
-.home .inspect-bottom button:hover,
+.home .playback button:enabled:hover,
 .home .close:hover {
   color: var(--accent);
   border-color: #7b9ea6;
@@ -330,6 +330,22 @@ body:has(.home-main) {
 .home .piece {
   color: #eff4f9;
 }
+.home .plate {
+  color: #98edb6;
+}
+.home .plate.pressed rect {
+  fill-opacity: 0.7;
+  stroke-width: 4;
+}
+.home .plate.activated {
+  opacity: 0.4;
+}
+.home .plate.activated rect {
+  fill-opacity: 0.1;
+}
+.home .shield {
+  filter: drop-shadow(0 0 5px #9975f8);
+}
 .home .piece:last-child,
 .home .team > div:last-child {
   color: #ffac80;
@@ -348,6 +364,7 @@ body:has(.home-main) {
 .home .team b {
   font: 500 0.88rem var(--mono);
   color: #e0e7ed;
+  white-space: nowrap;
 }
 .home .team small {
   color: var(--dim);
@@ -577,6 +594,9 @@ body:has(.home-main) {
     width: min(100%, 57vh);
     justify-self: center;
   }
+  .inline-demo .environment-picker {
+    margin: clamp(10px, 2vh, 24px) auto 0;
+  }
   .pathways {
     display: block;
     position: absolute;
@@ -635,12 +655,6 @@ body:has(.home-main) {
     background: #07090ce6;
     box-shadow: 0 0 18px 10px #07090ce0;
     pointer-events: none;
-  }
-  .network-key > small:not(:empty) {
-    display: block;
-    margin-bottom: 6px;
-    font-size: inherit;
-    color: var(--accent);
   }
   .network-key > strong {
     font-weight: 650;
@@ -715,6 +729,9 @@ body:has(.home dialog[open]) {
   display: grid;
   grid-template-rows: auto 1fr auto;
 }
+.home dialog::backdrop {
+  background: #07090caa;
+}
 .home .inspect-top,
 .home .inspect-bottom {
   display: flex;
@@ -742,7 +759,7 @@ body:has(.home dialog[open]) {
   align-items: center;
 }
 .home dialog .board-panel {
-  max-width: calc(81vh - 128px);
+  max-width: calc(81vh - 180px);
   justify-self: center;
 }
 .home dialog:has(:checked) .board {
@@ -786,22 +803,127 @@ body:has(.home dialog[open]) {
 }
 .home .inspect-bottom {
   border-top: 1px solid var(--line);
-  gap: 1vw;
+  justify-content: space-between;
+  gap: 12px;
 }
-.home .inspect-bottom button {
-  border-color: var(--line);
-  color: var(--text);
-}
-.home .inspect-bottom label {
+.home .environment-picker,
+.home .playback,
+.home .enemy-control,
+.home .enemy-control label,
+.home .speed {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.home .environment-picker {
+  width: max-content;
+  position: relative;
   font-size: 0.95rem;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  color: #d8e3ec;
+  z-index: 1;
+}
+.home .environment-picker button,
+.home .playback button {
+  display: grid;
+  place-items: center;
+  min-width: 42px;
+  min-height: 42px;
+  border-radius: 6px;
+}
+.home .environment-picker .cycle {
+  color: var(--accent);
+  border: 1px solid var(--line);
+}
+.home .environment-info button {
+  min-width: 30px;
+  color: var(--dim);
+  margin-left: -6px;
+  cursor: help;
+}
+.home .environment-picker button:is(:hover, :focus-visible) {
+  color: #e4fdff;
+  border-color: var(--accent);
+  background: #15202a;
+}
+.home .environment-picker :is([role='tooltip'], [role='alert']) {
+  width: 308px;
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  padding: 12px 16px;
+  background: #101820;
+  border: 1px solid #425563;
+  border-radius: 8px;
+  box-shadow: 0 6px 28px #0009;
+  font-size: 0.9rem;
+  font-weight: 450;
+  line-height: 1.5;
+  color: #e1edf5;
+}
+.home .environment-picker [role='alert'] {
+  color: #ffbd9e;
+}
+.home .inspect-bottom .environment-picker :is([role='tooltip'], [role='alert']) {
+  left: 0;
+  transform: none;
+}
+.home .playback button {
+  border-color: var(--line);
+  color: var(--text);
+  padding-inline: 10px;
+}
+.home .playback button:first-child {
+  color: #08232a;
+  background: #a0e9ed;
+}
+.home .playback button:first-child:hover {
+  color: #08232a;
+  background: #cbf7fa;
+}
+.home .playback button:disabled {
+  cursor: default;
+  color: #647381;
+}
+.home .playback button:last-child {
+  padding-inline: 16px;
+  color: var(--accent);
+}
+.home .speed {
+  font-size: 0.91rem;
+}
+.home .speed input {
+  width: clamp(110px, 10vw, 195px);
+  cursor: ew-resize;
+}
+.home .speed b {
+  font: 500 0.9rem var(--mono);
+  color: var(--accent);
+  width: 5ch;
+  text-align: right;
+}
+.home .enemy-control {
+  margin-top: 14px;
+  padding-top: 10px;
+  min-height: 48px;
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  font-size: 0.88rem;
+}
+.home .enemy-control label {
+  white-space: nowrap;
   cursor: pointer;
 }
-.home .inspect-bottom span {
-  margin-left: auto;
-  font-size: 0.86rem;
+.home .enemy-control input {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+}
+.home .enemy-control span {
+  text-align: right;
+  font-size: 0.8rem;
   color: var(--dim);
 }
 @media (max-height: 760px), (max-width: 1140px) {
@@ -837,8 +959,18 @@ body:has(.home dialog[open]) {
   .home .inspect-network {
     height: 32vh;
   }
-  .home .inspect-bottom span {
-    max-width: 32%;
+  .home .enemy-control {
+    margin-top: 8px;
+    padding-top: 6px;
+    min-height: 58px;
+    font-size: 0.82rem;
+  }
+  .home .decision p {
+    margin-block: 6px;
+  }
+  .home [data-action] {
+    font-size: 0.84rem;
+    grid-template-columns: 1.2fr 1.8fr 4.5em;
   }
   .home .inspect-top .switch button {
     font-size: 0.85rem;
@@ -849,9 +981,23 @@ body:has(.home dialog[open]) {
   }
   .home .board-head {
     margin-bottom: 8px;
+    font-size: 0.86rem;
   }
   .home .team {
     margin-top: 8px;
+  }
+}
+@media (max-height: 700px) {
+  .home .inspect-top,
+  .home .inspect-bottom {
+    min-height: 60px;
+  }
+  .home .team {
+    gap: 6px;
+    font-size: 0.83rem;
+  }
+  .home .team b {
+    font-size: 0.8rem;
   }
 }
 @media (min-width: 961px) and (max-width: 1230px) {

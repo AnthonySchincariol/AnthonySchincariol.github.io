@@ -168,7 +168,6 @@ export function Home() {
       <FeaturedWork />
       <Contact />
       <div className="network-key live-only" aria-hidden="true">
-        <small />
         <strong />
         <span />
       </div>

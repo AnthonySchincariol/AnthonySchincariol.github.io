@@ -1,5 +1,5 @@
 import { siteUrl } from '../../links'
-import { actions, combat, features } from '../simulation/environment'
+import { actions, combat, features, type Environment } from '../simulation/environment'
 import { sizes } from '../config'
 import { createActor, type Actor } from './inference'
 
@@ -17,11 +17,12 @@ export async function decodePair(
   algorithm: Algorithm,
   manifest: unknown,
   buffer: ArrayBuffer,
+  environment: Environment = combat,
 ): Promise<Pair> {
   const spec = {
     version: 1,
     algorithm,
-    environment: combat,
+    environment,
     actors: ['agent_0', 'agent_1'],
     tensors,
     format: 'float32-le',
@@ -56,15 +57,18 @@ export async function decodePair(
     createActor(sizes.slice(1).map((n, i) => ({ weights: take(n * sizes[i]), bias: take(n) })))
   return [actor(), actor()]
 }
-export async function loadModels(signal: AbortSignal): Promise<Models> {
+export async function loadModels(
+  signal: AbortSignal,
+  environment: Environment = combat,
+): Promise<Models> {
   async function load(algorithm: Algorithm) {
-    const url = siteUrl('models/' + combat.id + '/' + algorithm.toLowerCase())
+    const url = siteUrl('models/' + environment.id + '/' + algorithm.toLowerCase())
     const [json, bin] = await Promise.all([
       fetch(url + '.json', { signal }),
       fetch(url + '.bin', { signal }),
     ])
     if (!json.ok || !bin.ok) throw new Error('Actor download failed')
-    return decodePair(algorithm, await json.json(), await bin.arrayBuffer())
+    return decodePair(algorithm, await json.json(), await bin.arrayBuffer(), environment)
   }
   const [MAPPO, IPPO] = await Promise.all([load('MAPPO'), load('IPPO').catch(() => undefined)])
   return { MAPPO, IPPO }

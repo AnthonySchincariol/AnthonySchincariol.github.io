@@ -8,20 +8,28 @@ import {
   type Models,
 } from '../src/visualization/network/models'
 import { createActor, sample } from '../src/visualization/network/inference'
-import { observe, spawn, step, type State } from '../src/visualization/simulation/environment'
+import {
+  combat,
+  environments,
+  observe,
+  spawn,
+  step,
+  type State,
+  type Environment,
+} from '../src/visualization/simulation/environment'
 import { Playback } from '../src/visualization/simulation/playback'
 import { neurons } from '../src/visualization/network/layout'
 
-const files = (algorithm: Algorithm) => {
-  const base = 'public/models/enemy-movement/' + algorithm.toLowerCase()
+const files = (algorithm: Algorithm, environment: Environment = combat) => {
+  const base = 'public/models/' + environment.id + '/' + algorithm.toLowerCase()
   return {
     manifest: JSON.parse(readFileSync(base + '.json', 'utf8')) as Record<string, unknown>,
     buffer: new Uint8Array(readFileSync(base + '.bin')).buffer,
   }
 }
-async function load(algorithm: Algorithm) {
-  const { manifest, buffer } = files(algorithm)
-  return decodePair(algorithm, manifest, buffer)
+async function load(algorithm: Algorithm, environment: Environment = combat) {
+  const { manifest, buffer } = files(algorithm, environment)
+  return decodePair(algorithm, manifest, buffer, environment)
 }
 let models: Required<Models>
 beforeAll(async () => {
@@ -184,4 +192,162 @@ it('restricts manual targeting to legal steps and preserves autonomous attacks',
   expect(step(s, [4, 4], 0).enemy).toMatchObject({ x: 4, y: 4 })
   s.enemy = { x: 2, y: 1, hp: 20 }
   expect(step(s, [4, 4], 0, { x: 11, y: 11 })).toEqual(step(s, [4, 4], 0))
+})
+
+const [, walls, plates] = environments
+
+function randomSequence() {
+  let seed = 11
+  return () => (seed = (seed * 16807) % 2147483647) / 2147483647
+}
+
+it('matches the archive logits of both actors in each new pair and rejects a mismatched environment', async () => {
+  const fixtures = readFileSync('tests/fixtures/environment-logits.jsonl', 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line) as { id: string; algorithm: Algorithm; logits: number[][] })
+  const hashes = new Set(algorithms.map((name) => files(name).manifest.sha256))
+  for (const environment of [walls, plates]) {
+    const board = spawn()
+    Object.assign(board.agents[0], { x: 4, y: 4 })
+    Object.assign(board.agents[1], { x: 6, y: 4 })
+    board.enemy = { x: 5, y: 5, hp: 20 }
+    if (environment.walls) board.walls = new Set([4 * 12 + 5])
+    else {
+      board.plates = [
+        { x: 4, y: 5 },
+        { x: 6, y: 5 },
+      ]
+      board.shielded = true
+    }
+    for (const algorithm of algorithms) {
+      const { buffer, manifest } = files(algorithm, environment)
+      hashes.add(manifest.sha256)
+      await expect(
+        decodePair(algorithm, manifest, buffer, environment.walls ? plates : walls),
+      ).rejects.toThrow('Incompatible')
+      const actors = await decodePair(algorithm, manifest, buffer, environment)
+      const fixture = fixtures.find((f) => f.algorithm === algorithm && f.id === environment.id)!
+      actors.forEach((actor, i) => {
+        actor.forward(observe(board, i), 0.5)
+        expect(fixture.logits[i]).toHaveLength(7)
+        fixture.logits[i].forEach((v, j) =>
+          expect(Math.abs(actor.logits[j] - v)).toBeLessThan(1e-5),
+        )
+      })
+    }
+  }
+  expect(hashes.size).toBe(6)
+})
+
+it('generates connected wall layouts and distinct, nearby pressure plates on open cells', () => {
+  const random = randomSequence()
+  for (let n = 0; n < 40; n++) {
+    const board = spawn(random, walls)
+    const blocked = board.walls!
+    expect(blocked.size).toBeGreaterThanOrEqual(10)
+    expect(blocked.size).toBeLessThanOrEqual(30)
+    const start = board.agents[0]
+    const reached = new Set([start.y * 12 + start.x])
+    for (const i of reached) {
+      for (const j of [i - 12, i + 12, i - 1, i + 1]) {
+        if (j >= 0 && j < 144 && Math.abs((i % 12) - (j % 12)) <= 1 && !blocked.has(j))
+          reached.add(j)
+      }
+    }
+    expect(reached.size).toBe(144 - blocked.size)
+    for (const unit of [...board.agents, board.enemy])
+      expect(reached.has(unit.y * 12 + unit.x)).toBe(true)
+
+    const other = spawn(random, plates)
+    const occupied = [...other.agents, other.enemy, ...other.plates!]
+    expect(new Set(occupied.map((p) => p.y * 12 + p.x)).size).toBe(5)
+    other.agents.forEach((a, i) => {
+      const p = other.plates![i]
+      expect(Math.abs(a.x - p.x) + Math.abs(a.y - p.y)).toBeLessThanOrEqual(6)
+    })
+    expect(other.shielded).toBe(true)
+    expect(other.walls).toBeUndefined()
+  }
+})
+
+it('blocks wall cells for agents and both enemy modes while keeping facing and local observations', () => {
+  const state = spawn(() => 0)
+  state.enemy = { x: 6, y: 6, hp: 20 }
+  state.walls = new Set([12, 13, 5 * 12 + 5])
+  expect(observe(state, 0)[9 + 17]).toBe(1)
+  for (const target of [undefined, { x: 5, y: 5 }]) {
+    const next = step(state, [3, 3], 0, target)
+    expect(next.agents.map((a) => [a.x, a.y, a.facing])).toEqual([
+      [0, 0, 3],
+      [1, 0, 3],
+    ])
+    expect(next.enemy).toMatchObject({ x: 5, y: 6 })
+  }
+})
+
+it('requires simultaneous occupancy within three turns, then deals permanent, capped double damage', () => {
+  const state = spawn(() => 0)
+  state.plates = [
+    { x: 0, y: 1 },
+    { x: 1, y: 1 },
+  ]
+  state.shielded = true
+  state.enemy = { x: 2, y: 1, hp: 20 }
+  expect(observe(state, 0)[8]).toBe(1)
+  expect(observe(state, 0)[84 + 17]).toBe(1)
+  let waiting = step(state, [3, 6], 0)
+  expect(waiting.enemy.hp).toBe(19)
+  expect(state.plates[0].pressedAt).toBeUndefined()
+  expect(waiting.plates![0].pressedAt).toBe(1)
+  for (let i = 0; i < 2; i++) waiting = step(waiting, [4, 4], 0)
+  const tooLate = step(step(waiting, [4, 4], 0), [4, 3], 0)
+  expect(tooLate.shielded).toBe(true)
+  const released = step(tooLate, [0, 4], 0)
+  expect(released.plates![0].pressedAt).toBeUndefined()
+  expect(step(released, [3, 4], 0).shielded).toBe(false)
+  const active = step(waiting, [4, 3], 0)
+  expect(active.shielded).toBe(false)
+  expect(observe(active, 1)[8]).toBe(0)
+  expect(observe(active, 1)[84 + 12]).toBe(1)
+  const hit = step(active, [0, 6], 0)
+  expect(hit.shielded).toBe(false)
+  expect(hit.enemy.hp).toBe(17)
+  expect(hit.agents[1].damage).toBe(3)
+  hit.enemy.hp = 1
+  const last = step(hit, [4, 6], 0)
+  expect(last.result).toBe('victory')
+  expect(last.agents[1].damage).toBe(4)
+})
+
+it('keeps the board and random draws on replay, scales time and completes one paused step', async () => {
+  const world = new Playback(models, randomSequence())
+  for (const environment of [walls, plates]) {
+    const trained = {
+      MAPPO: await load('MAPPO', environment),
+      IPPO: await load('IPPO', environment),
+    }
+    world.setEnvironment(environment, trained)
+    const initial = world.state
+    world.speed = 0.25
+    for (let i = 0; i < 25; i++) world.update(0.1)
+    expect(world.state.steps).toBe(0)
+    world.singleStep()
+    expect(world.state.steps).toBe(1)
+    expect(world.previous).toBe(world.state)
+    const after = world.state
+    world.restart('IPPO')
+    expect(world.state).toEqual(initial)
+    expect(world.pair).toBe(trained.IPPO)
+    world.restart('MAPPO')
+    world.speed = 4
+    world.update(0.1)
+    world.update(0.1)
+    expect(world.state).toEqual(after)
+    world.newScenario()
+    expect(world.state.steps).toBe(0)
+    expect(world.state).not.toEqual(initial)
+    expect(!!world.state.plates).toBe(environment.plates)
+    expect(!!world.state.walls).toBe(environment.walls)
+  }
 })

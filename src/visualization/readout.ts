@@ -34,22 +34,18 @@ export function readout(element: HTMLElement, world: Playback) {
       `Δx ${(cell % 5) - 2} · Δy ${(Math.floor(cell / 5) % 5) - 2} · ${number(value)}`,
     ]
   }
-  const inspection = element.querySelector('small')!
   const title = element.querySelector('strong')!
   const detail = element.lastElementChild!
   let previous = ''
   return (y: number, id: number) => {
     // Follow the hero fade, the two plane crossings and the About exit.
     const layer = y < 0.14 ? -1 : y < 0.82 ? 0 : y < 1.14 ? 1 : y < view.aboutEnd + 0.19 ? 2 : 3
-    const simulation = y >= view.demoStart - 0.03
-    const key = [layer, simulation, id, id >= 0 && world.actor.revision].join(':')
+    const key = [layer, id, id >= 0 && world.actor.revision].join(':')
     if (key === previous) return
     previous = key
     element.toggleAttribute('data-inspecting', id >= 0)
-    const neuron = id >= 0 ? describe(id) : null
-    inspection.textContent = simulation && neuron ? neuron.join(' · ') : ''
-    if (neuron && !simulation) {
-      const [name, value] = neuron
+    if (id >= 0) {
+      const [name, value] = describe(id)
       title.textContent = name
       detail.textContent = value
     } else {

@@ -16,14 +16,16 @@ import { networkRenderer } from './network/networkRenderer'
 import { Playback } from './simulation/playback'
 import { simulationRenderer, contactPaths } from './simulation/simulationRenderer'
 import { readout } from './readout'
-import type { Algorithm, Models } from './network/models'
-export { loadModels } from './network/models'
+import { loadModels, type Algorithm, type Models } from './network/models'
+import { combat, type Environment } from './simulation/environment'
+export { loadModels }
 
 export function createScene(
   root: HTMLElement,
   context: WebGL2RenderingContext,
   models: Models,
   fail: () => void,
+  onFinished: (finished: boolean) => void,
 ) {
   const canvas = context.canvas as HTMLCanvasElement
   const renderer = new WebGLRenderer({ canvas, context, antialias: true, alpha: false })
@@ -31,6 +33,7 @@ export function createScene(
   scene.background = new Color(view.background)
   const camera = new PerspectiveCamera(40, 1, 0.065, 160)
   const world = new Playback(models)
+  const cache = new Map<Environment, Models>([[combat, models]])
   const network = networkRenderer(world.actor)
   scene.add(network.group)
   const events = new AbortController()
@@ -54,6 +57,7 @@ export function createScene(
   const pointer = pointerController(signal, schedule)
   let advance: ((now: number) => void) | undefined
   let labelY = 0
+  let finished = false
   let frame = 0,
     last = 0,
     paused = false,
@@ -90,6 +94,10 @@ export function createScene(
     }
     // Keep the last real decision during withdrawal. No hidden episodes.
     if (inspecting || y < view.demoEnd + 0.21) world.update(dt)
+    if (finished !== (world.state.result !== 'running')) {
+      finished = world.state.result !== 'running'
+      onFinished(finished)
+    }
     time +=
       dt *
       (inspecting
@@ -222,22 +230,37 @@ export function createScene(
     const state = history.state as Record<string, unknown> | null
     history.replaceState({ ...state, homeProgress: scrollY / innerHeight }, '')
   }
+  let fade: Animation | undefined
   function expand(open: boolean) {
+    if (open === modal.open || modal.inert) return
     if (open) {
       modal.showModal()
       expanded.append(canvas)
       modal.querySelector<HTMLButtonElement>('.close')!.focus({ preventScroll: true })
+      resize()
+      visibility()
+      fade = modal.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' })
     } else {
-      main.append(canvas)
-      modal.close()
+      const opacity = getComputedStyle(modal).opacity
+      fade?.cancel()
+      modal.inert = true
+      fade = modal.animate([{ opacity }, { opacity: 0 }], { duration: 200, easing: 'ease-in' })
+      fade.onfinish = () => {
+        if (stopped) return
+        main.append(canvas)
+        modal.close()
+        modal.inert = false
+        resize()
+        visibility()
+      }
     }
-    resize()
-    visibility()
   }
   function dispose() {
     stopped = true
     cancelAnimationFrame(frame)
     events.abort()
+    fade?.cancel()
+    modal.inert = false
     if (modal.open) modal.close()
     network.dispose()
     const resources = new Set<{ dispose: () => void }>()
@@ -325,17 +348,36 @@ export function createScene(
     navigate,
     cancelNavigation,
     expand,
+    async selectEnvironment(environment: Environment) {
+      const pair = cache.get(environment) ?? (await loadModels(signal, environment))
+      signal.throwIfAborted()
+      cache.set(environment, pair)
+      world.setEnvironment(environment, pair)
+      visibility()
+      return { algorithm: world.algorithm, hasIPPO: Boolean(pair.IPPO) }
+    },
     restart() {
       world.restart()
+      visibility()
+    },
+    newScenario() {
+      world.newScenario()
+      visibility()
+    },
+    singleStep() {
+      if (!paused || !modal.open) return
+      world.singleStep()
       schedule()
     },
     configure(next: {
       paused?: boolean
+      speed?: number
       selected?: number
       algorithm?: Algorithm
       interactive?: boolean
     }) {
       if (next.paused !== undefined) paused = next.paused
+      if (next.speed !== undefined) world.speed = next.speed
       if (next.selected !== undefined) world.selected = next.selected
       if (next.algorithm && next.algorithm !== world.algorithm) world.restart(next.algorithm)
       if (next.interactive !== undefined) {

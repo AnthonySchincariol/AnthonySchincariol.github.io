@@ -1,14 +1,24 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { createScene } from '../../visualization/createScene'
 import type { Algorithm } from '../../visualization/network/models'
+import { environments } from '../../visualization/simulation/environment'
 
 const desktop =
   '(min-width: 961px) and (min-height: 620px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
-const initial = { paused: false, algorithm: 'MAPPO' as Algorithm, selected: 0, interactive: false }
+const initial = {
+  paused: false,
+  algorithm: 'MAPPO' as Algorithm,
+  selected: 0,
+  interactive: false,
+  speed: 1,
+}
 export function useExperience(ref: RefObject<HTMLDivElement | null>) {
   const scene = useRef<ReturnType<typeof createScene> | undefined>(undefined)
   const [controls, setControls] = useState(initial)
   const [hasIPPO, setHasIPPO] = useState(false)
+  const [environment, setEnvironment] = useState(0)
+  const [loadState, setLoadState] = useState<'ready' | 'loading' | 'error'>('ready')
+  const [finished, setFinished] = useState(false)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     const root = ref.current
@@ -44,8 +54,11 @@ export function useExperience(ref: RefObject<HTMLDivElement | null>) {
           if (signal.aborted) return
           const models = await loadModels(signal)
           if (signal.aborted) return
-          scene.current = createScene(root, context, models, fail)
+          scene.current = createScene(root, context, models, fail, setFinished)
           setHasIPPO(Boolean(models.IPPO))
+          setEnvironment(0)
+          setLoadState('ready')
+          setFinished(false)
           setControls(initial)
         })
         .catch(fail)
@@ -59,18 +72,40 @@ export function useExperience(ref: RefObject<HTMLDivElement | null>) {
   }, [ref])
   function change(patch: Partial<typeof controls>) {
     scene.current?.configure(patch)
-    setControls({ ...controls, ...patch })
+    setControls((current) => ({ ...current, ...patch }))
+  }
+  async function cycle(direction: -1 | 1) {
+    const current = scene.current
+    if (!current || loadState === 'loading') return
+    const index = (environment + direction + environments.length) % environments.length
+    setLoadState('loading')
+    try {
+      const result = await current.selectEnvironment(environments[index])
+      if (current !== scene.current) return
+      setEnvironment(index)
+      setHasIPPO(result.hasIPPO)
+      setControls((controls) => ({ ...controls, algorithm: result.algorithm }))
+      setLoadState('ready')
+    } catch {
+      if (current === scene.current) setLoadState('error')
+    }
   }
   return {
     scene,
     ...controls,
     hasIPPO,
+    environment,
+    cycle,
+    loadState,
+    finished,
     failed,
     change,
     toggle: () => change({ paused: !controls.paused }),
     restart: () => scene.current?.restart(),
+    newScenario: () => scene.current?.newScenario(),
+    singleStep: () => scene.current?.singleStep(),
     expand: (open: boolean) => {
-      if (!open) change({ interactive: false })
+      if (!open) change({ interactive: false, speed: 1 })
       scene.current?.expand(open)
     },
   }

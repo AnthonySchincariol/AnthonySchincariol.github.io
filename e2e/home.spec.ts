@@ -384,8 +384,13 @@ test.describe('interactive desktop', () => {
       await expect(key.locator('b')).toHaveText('7')
       await page.mouse.move(720, 465)
       await expect(key).toHaveAttribute('data-inspecting')
-      await expect(key.locator('small')).not.toBeEmpty()
+      expect(Object.values(t.actions)).toContain(await key.locator('strong').textContent())
+      await expect(key.locator(':scope > span')).toContainText(t.probability.split('{{')[0])
+      await expect(key).not.toContainText(t.outputLayer)
+      await expect(key).not.toContainText('109 → 128 → 128 → 7')
+      await page.mouse.move(50, 400)
       await expect(key.locator('strong')).toHaveText(t.outputLayer)
+      await expect(key.locator(':scope > span')).toHaveText('109 → 128 → 128 → 7')
       await expect(key.locator('b')).toHaveText('7')
       await expect(page.locator('#simulation .live-only p')).toHaveText([t.premise, t.compare])
       await expect(page.getByRole('button', { name: t.expand })).toHaveAttribute(
@@ -521,6 +526,146 @@ test.describe('interactive desktop', () => {
     await expect(dialog.getByRole('checkbox')).not.toBeChecked()
     await dialog.getByRole('button', { name: 'Close expanded view' }).click()
     expect(loads).toHaveLength(4)
+  })
+
+  test('cycles localized environments in both views and loads the extra models only once', async ({
+    page,
+    baseURL,
+  }) => {
+    const loads: string[] = []
+    page.on('response', (r) => {
+      if (r.url().includes('/models/')) loads.push(r.url())
+    })
+    for (const locale of languages) {
+      loads.length = 0
+      const t = resources[locale].Home
+      await page.setViewportSize(
+        locale === 'en-CA' ? { width: 1440, height: 900 } : { width: 961, height: 620 },
+      )
+      await page.goto('./' + routes[locale].Home + '#simulation')
+      await page.locator('.motion').click()
+      const inline = page.locator('.inline-demo')
+      const dialog = page.locator('dialog')
+      const name = (n: number) => t.environment.replace('{{number}}', String(n))
+      await expect(inline).toContainText(name(1))
+      const info = inline.getByRole('button', { name: t.environmentInfo })
+      await info.hover()
+      await expect(inline.getByRole('tooltip')).toHaveText(t.environments['enemy-movement'])
+      const next = inline.getByRole('button', { name: t.nextEnvironment })
+      await next.click()
+      await expect(inline).toContainText(name(2))
+      await expect(inline.locator('.walls')).toHaveAttribute('d', /^M/)
+      await expect(inline.locator('.shield')).toBeHidden()
+      await info.focus()
+      await expect(inline.getByRole('tooltip')).toHaveText(t.environments.walls)
+      await info.press('Escape')
+      await expect(inline.getByRole('tooltip')).toBeHidden()
+      await page.getByRole('button', { name: t.expand }).click()
+      await expect(dialog).toHaveCSS('opacity', '1')
+      await expect(dialog).toContainText(name(2))
+      const walls = await inline.locator('.walls').getAttribute('d')
+      await expect(dialog.locator('.walls')).toHaveAttribute('d', walls!)
+      await dialog.getByRole('button', { name: t.nextEnvironment }).click()
+      await expect(dialog).toContainText(name(3))
+      await expect(dialog.locator('.walls')).toHaveAttribute('d', '')
+      await expect(dialog.locator('.plate:visible')).toHaveCount(2)
+      await expect(dialog.locator('.shield')).toBeVisible()
+      await expect(dialog).toContainText(t.shieldOn)
+      await dialog.getByRole('button', { name: t.environmentInfo }).hover()
+      await expect(dialog.getByRole('tooltip')).toHaveText(t.environments['pressure-plates'])
+      await expect(dialog.getByRole('tooltip')).toBeInViewport({ ratio: 1 })
+      await expect(dialog.getByRole('slider', { name: t.speed })).toBeInViewport({ ratio: 1 })
+      expect(
+        await dialog.evaluate((d) => d.scrollWidth <= innerWidth && d.scrollHeight <= innerHeight),
+      ).toBe(true)
+      await dialog.getByRole('button', { name: 'IPPO' }).click()
+      await dialog.getByRole('button', { name: t.close }).click()
+      await expect(dialog).toBeHidden()
+      await expect(inline).toContainText(name(3))
+      await expect(inline.locator('.shield')).toBeVisible()
+      await next.click()
+      await expect(inline).toContainText(name(1))
+      await expect(inline.locator('.plate:visible')).toHaveCount(0)
+      await expect(inline.locator('.shield')).toBeHidden()
+      await inline.getByRole('button', { name: t.previousEnvironment }).press('Enter')
+      await expect(inline).toContainText(name(3))
+      await expect(page.locator('#simulation [aria-pressed=true]')).toHaveText('IPPO')
+      expect(loads.sort()).toEqual(
+        ['enemy-movement', 'pressure-plates', 'walls'].flatMap((env) =>
+          ['ippo.bin', 'ippo.json', 'mappo.bin', 'mappo.json'].map(
+            (file) => baseURL + 'models/' + env + '/' + file,
+          ),
+        ),
+      )
+    }
+  })
+
+  test('steps only when paused, compares algorithms on the same board and resets speed on exit', async ({
+    page,
+  }) => {
+    await page.goto('./#simulation')
+    await page.locator('.inline-demo .cycle').last().click()
+    await expect(page.locator('.inline-demo')).toContainText('Environment 2')
+    const open = page.getByRole('button', { name: 'Expand simulation' })
+    await open.click()
+    const dialog = page.locator('dialog')
+    const singleStep = dialog.getByRole('button', { name: 'Advance one step' })
+    await expect(singleStep).toBeDisabled()
+    await dialog.getByRole('button', { name: 'Pause motion' }).click()
+    const speed = dialog.getByRole('slider', { name: 'Speed' })
+    await speed.press('Home')
+    await expect(speed).toHaveAttribute('aria-valuetext', '0.25×')
+    await speed.press('End')
+    await expect(speed).toHaveValue('4')
+    const board = () =>
+      dialog
+        .locator('.walls, .piece')
+        .evaluateAll((nodes) =>
+          nodes.map((n) => n.getAttribute('d') ?? n.getAttribute('transform')),
+        )
+    const count = dialog.locator('[data-step]')
+    const restart = dialog.getByRole('button', { name: 'Restart scenario' })
+    await restart.click()
+    await expect(count).toHaveText('Step 0 / 250')
+    const initial = await board()
+    await singleStep.click()
+    await expect(count).toHaveText('Step 1 / 250')
+    await singleStep.press('Space')
+    await expect(count).toHaveText('Step 2 / 250')
+    const after = await board()
+    await dialog.getByRole('button', { name: 'IPPO' }).click()
+    await expect(count).toHaveText('Step 0 / 250')
+    expect(await board()).toEqual(initial)
+    await dialog.getByRole('button', { name: 'MAPPO' }).click()
+    await singleStep.click()
+    await singleStep.click()
+    await expect(count).toHaveText('Step 2 / 250')
+    expect(await board()).toEqual(after)
+    await restart.click()
+    await expect.poll(board).toEqual(initial)
+    await dialog.getByRole('button', { name: 'New scenario' }).click()
+    await expect.poll(board).not.toEqual(initial)
+    await expect(count).toHaveText('Step 0 / 250')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await open.click()
+    await expect(speed).toHaveValue('1')
+    await expect(singleStep).toBeEnabled()
+  })
+
+  test('a failed environment download keeps the current board usable and can be retried', async ({
+    page,
+  }) => {
+    await page.route('**/models/walls/mappo.bin', (route) => route.abort(), { times: 1 })
+    await page.goto('./#simulation')
+    const inline = page.locator('.inline-demo')
+    const next = inline.getByRole('button', { name: 'Next environment' })
+    await next.click()
+    await expect(inline.getByRole('alert')).toHaveText(resources['en-CA'].Home.environmentError)
+    await expect(inline).toContainText('Environment 1')
+    await next.click()
+    await expect(inline).toContainText('Environment 2')
+    await expect(inline.getByRole('alert')).toHaveCount(0)
   })
 
   test('project shortcuts, illustrative controls and unavailable contact paths work by keyboard', async ({

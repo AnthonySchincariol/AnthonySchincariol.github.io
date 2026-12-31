@@ -1,7 +1,7 @@
 import i18n from '../../i18n'
 import { smooth } from '../config'
 import type { Playback } from './playback'
-import type { Point } from './environment'
+import { position, type Point, type State } from './environment'
 
 const t = i18n.getFixedT(null, 'Home')
 const actionKeys = ['0', '1', '2', '3', '4', '5', '6'] as const
@@ -89,10 +89,40 @@ function piece(element: SVGGElement, i: number) {
   }
 }
 
+function terrain(board: HTMLElement) {
+  const walls = board.querySelector('.walls')!
+  const plates = board.querySelectorAll('.plate')
+  const shield = board.querySelector('.shield')!
+  // The SVG survives a switch to the reduced-motion fallback and back.
+  let layout: State['walls'] | null = null
+  return (state: State) => {
+    if (state.walls !== layout) {
+      layout = state.walls
+      walls.setAttribute(
+        'd',
+        Array.from(layout ?? [], (index) => {
+          const { x, y } = position(index)
+          return `M${50 * x} ${50 * y}h50v50h-50Z`
+        }).join(''),
+      )
+    }
+    plates.forEach((el, index) => {
+      const plate = state.plates?.[index]
+      el.setAttribute('display', plate ? 'inline' : 'none')
+      if (!plate) return
+      el.setAttribute('transform', `translate(${25 + 50 * plate.x} ${25 + 50 * plate.y})`)
+      el.classList.toggle('pressed', plate.pressedAt !== undefined)
+      el.classList.toggle('activated', !state.shielded)
+    })
+    shield.setAttribute('display', state.shielded ? 'inline' : 'none')
+  }
+}
+
 // The two layouts subscribe to the same playback. Only the visible board is
 // advanced. DOM text changes once per decision, never on the React render path.
 export function simulationRenderer(panel: HTMLElement) {
   const board = panel.querySelector<HTMLElement>('.board')!
+  const drawTerrain = terrain(board)
   const pieces = Array.from(board.querySelectorAll<SVGGElement>('.piece'), piece)
   const units = Array.from(panel.querySelectorAll<HTMLElement>('[data-unit]'))
   const odds = Array.from(panel.querySelectorAll<HTMLElement>('[data-action]'))
@@ -105,9 +135,11 @@ export function simulationRenderer(panel: HTMLElement) {
   return (world: Playback, output: Point) => {
     const { state, actor, selected } = world
     const key = world.algorithm + selected
-    if (label && result && (state !== lastState || key !== last)) {
-      lastState = state
-      last = key
+    if (state !== lastState) drawTerrain(state)
+    const changed = state !== lastState || key !== last
+    lastState = state
+    last = key
+    if (label && result && changed) {
       label.textContent = t('step', { value: state.steps })
       result.textContent =
         state.result === 'running'
@@ -118,8 +150,11 @@ export function simulationRenderer(panel: HTMLElement) {
         const value = agent ? agent.hp + ' / 8' : state.enemy.hp + ' / 20'
         el.querySelector('b')!.textContent = t('health', { value })
         el.classList.toggle('chosen', selected === i)
-        const heals = el.querySelector('small')
-        if (heals) heals.textContent = t('heals', { value: agent.heals })
+        el.querySelector('small')!.textContent = agent
+          ? t('heals', { value: agent.heals })
+          : state.plates
+            ? t(state.shielded ? 'shieldOn' : 'shieldOff')
+            : ''
       })
       odds.forEach((el, i) => {
         const p = actor.values[3][i]
